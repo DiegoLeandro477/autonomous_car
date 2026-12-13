@@ -194,3 +194,4 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .knob.arr{border-color:#ff9ab6;box-shadow:0 0 0 5px var(--brilho),0 0 18px var(--brilho)}
 .it .in{justify-content:flex-end}
 @media(prefers-reduced-motion:reduce){.knob .enc,.knob{transition:none}}
+.knob.fino{outline:2px dashed #ffd9e3;outline-offset:3px}

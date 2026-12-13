@@ -97,7 +97,7 @@
       const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
       let inp = '';
       // slider = bolinha que enche: clicar, segurar e arrastar pra cima enche (máximo), pra baixo esvazia (mínimo)
-      if (it.tipo === 'slider') inp = `<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${esc(it.nome)}" aria-valuemin="${esc(it.min)}" aria-valuemax="${esc(it.max)}" title="${esc(it.min)} a ${esc(it.max)}${it.un ? ' ' + esc(it.un) : ''} · arraste pra cima ou pra baixo"><i class="enc"></i><span class="kv"><b></b>${it.un ? `<small>${esc(it.un)}</small>` : ''}</span></div>`;
+      if (it.tipo === 'slider') inp = `<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${esc(it.nome)}" aria-valuemin="${esc(it.min)}" aria-valuemax="${esc(it.max)}" title="${esc(it.min)} a ${esc(it.max)}${it.un ? ' ' + esc(it.un) : ''} · arraste pra cima ou pra baixo · Shift = fino"><i class="enc"></i><span class="kv"><b></b>${it.un ? `<small>${esc(it.un)}</small>` : ''}</span></div>`;
       else if (it.tipo === 'numero') inp = `<input type="number" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}">${un}<span class="mm">${esc(it.min)} a ${esc(it.max)}</span>`;
       else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
       else if (it.tipo === 'marcar') inp = `<input type="checkbox" role="switch" class="sw" id="${id}">`;
@@ -112,10 +112,14 @@
     else if (it.tipo === 'slider') pintaKnob(el, it, it.v);
     else el.value = it.v;
   }
-  const fmtNum = (it, v) => (+v).toFixed(casas(it.passo || 1)).replace('.', ',');
+  // casas decimais: as do passo; se o valor caiu num meio passo (feito com Shift), mostra a casa extra
+  const fmtNum = (it, v) => {
+    const c = casas(passoDe(it)), c2 = casas(+(passoDe(it) / 2).toFixed(6)); v = +(+v).toFixed(c2);
+    return v.toFixed(+v.toFixed(c) === v ? c : c2).replace('.', ',');
+  };
   const fmtAj = (it, v) => fmtNum(it, v) + (it.un ? ' ' + it.un : '');
   const passoDe = it => +it.passo || 1;
-  const arredonda = (it, v) => { const p = passoDe(it); v = it.min + Math.round((v - it.min) / p) * p; return +Math.max(it.min, Math.min(it.max, v)).toFixed(casas(p)); };
+  const arredonda = (it, v, p = passoDe(it)) => { v = it.min + Math.round((v - it.min) / p) * p; return +Math.max(it.min, Math.min(it.max, v)).toFixed(casas(+p.toFixed(6))); };
   function pintaKnob(el, it, v) {
     const f = (v - it.min) / (it.max - it.min || 1);
     el.style.setProperty('--f', Math.max(0, Math.min(1, f)));
@@ -132,26 +136,36 @@
       fonte.enviar({ t: 'par', k: it.k, v });
     };
     if (it.tipo === 'slider') {
-      // arrasto vertical: ~160 px vão do vazio ao cheio (com Shift fica 4× mais fino). Só manda ao soltar.
+      // arrasto vertical, um degrau de cada vez:
+      //   normal    -> anda 1 passo a cada poucos px (o vazio->cheio inteiro cabe em ~200 px)
+      //   com Shift -> anda MEIO passo a cada 10 px: arrasta mais e varia menos = preciso
+      // Trocar o Shift no meio do arrasto não dá pulo: o resto acumulado é zerado.
       let ini = null;
       el.addEventListener('pointerdown', ev => {
         ev.preventDefault(); el.focus();
         el.setPointerCapture(ev.pointerId);
-        ini = { y: ev.clientY, v: +it.v, cur: +it.v }; el.classList.add('arr');
+        ini = { y: ev.clientY, cur: +it.v, acc: 0, fino: ev.shiftKey }; el.classList.add('arr');
       });
       el.addEventListener('pointermove', ev => {
         if (!ini) return;
-        const px = ev.shiftKey ? 640 : 160;
-        ini.cur = arredonda(it, ini.v + (ini.y - ev.clientY) / px * (it.max - it.min));
+        if (ev.shiftKey !== ini.fino) { ini.fino = ev.shiftKey; ini.acc = 0; }
+        el.classList.toggle('fino', ini.fino);
+        ini.acc += ini.y - ev.clientY; ini.y = ev.clientY;
+        const p = passoDe(it), degrau = ini.fino ? p / 2 : p;
+        const px = ini.fino ? 10 : Math.max(2, 200 / ((it.max - it.min) / p || 1));
+        while (Math.abs(ini.acc) >= px) {
+          const s = Math.sign(ini.acc); ini.acc -= s * px;
+          ini.cur = arredonda(it, ini.cur + s * degrau, degrau);
+        }
         pintaKnob(el, it, ini.cur);
       });
-      const solta = () => { if (!ini) return; const v = ini.cur; ini = null; el.classList.remove('arr'); envia(v); };
+      const solta = () => { if (!ini) return; const v = ini.cur; ini = null; el.classList.remove('arr', 'fino'); envia(v); };
       el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
       // teclado: setas sobem/descem um passo, PageUp/PageDown 10 passos, Home/End = mínimo/máximo
       el.addEventListener('keydown', ev => {
-        const p = passoDe(it), d = { ArrowUp: p, ArrowRight: p, ArrowDown: -p, ArrowLeft: -p, PageUp: 10 * p, PageDown: -10 * p }[ev.key];
+        const p = passoDe(it) / (ev.shiftKey ? 2 : 1), d = { ArrowUp: p, ArrowRight: p, ArrowDown: -p, ArrowLeft: -p, PageUp: 10 * p, PageDown: -10 * p }[ev.key];
         let v = null;
-        if (d !== undefined) v = arredonda(it, +it.v + d);
+        if (d !== undefined) v = arredonda(it, +it.v + d, p);
         else if (ev.key === 'Home') v = it.min; else if (ev.key === 'End') v = it.max;
         if (v === null) return;
         ev.preventDefault(); ev.stopPropagation(); envia(v);
