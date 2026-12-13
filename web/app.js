@@ -88,7 +88,7 @@
       if (it.tipo === 'slider') inp = `<span class="mm">${esc(it.min)}</span><span class="rng"><input type="range" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}"><output id="${id}-b" class="bolha"></output></span><span class="mm">${esc(it.max)}</span>`;
       else if (it.tipo === 'numero') inp = `<input type="number" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}">${un}<span class="mm">${esc(it.min)} a ${esc(it.max)}</span>`;
       else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
-      else if (it.tipo === 'marcar') inp = `<input type="checkbox" id="${id}">`;
+      else if (it.tipo === 'marcar') inp = `<input type="checkbox" role="switch" class="sw" id="${id}">`;
       return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}${it.tipo === 'slider' ? `<span class="val" id="${id}-v"></span>` : ''}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
     }).join('') + '</details>').join('');
     for (const k in aj.itens) liga(aj.itens[k]);
@@ -99,7 +99,9 @@
     if (it.tipo === 'marcar') el.checked = !!it.v;
     else el.value = it.v;
     const v = $('p-' + it.k + '-v'); if (v) v.textContent = fmtAj(it, it.v);
+    if (it.tipo === 'slider') pinta(el, it);
   }
+  const pinta = (el, it) => el.style.setProperty('--p', ((el.value - it.min) / (it.max - it.min || 1) * 100) + '%');
   const fmtAj = (it, v) => (+v).toFixed(casas(it.passo || 1)).replace('.', ',') + (it.un ? ' ' + it.un : '');
   function liga(it) {
     mostraValor(it);
@@ -115,7 +117,7 @@
       const bolha = () => {
         const f = (el.value - it.min) / (it.max - it.min || 1);
         bo.textContent = fmtAj(it, el.value); bo.style.left = `calc(${f * 100}% + ${(0.5 - f) * 18}px)`;
-        $('p-' + it.k + '-v').textContent = fmtAj(it, el.value);
+        $('p-' + it.k + '-v').textContent = fmtAj(it, el.value); pinta(el, it);
       };
       const mostra = on => { if (on) bolha(); bo.classList.toggle('on', on); };
       el.addEventListener('pointerdown', () => mostra(true));
