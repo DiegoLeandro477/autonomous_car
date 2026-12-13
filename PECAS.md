@@ -15,7 +15,7 @@ O valor de cada peça é o **custo total pago** (produto + frete + impostos/impo
 | 🟢 testado | Montado e funcionando |
 
 Para atualizar, basta trocar o status na tabela e, quando comprar algo novo, colocar o valor pago e o link.
-Itens no carrinho já têm o valor com ICMS (o imposto do pedido foi dividido entre os itens na proporção do preço; frete grátis).
+Itens no carrinho já têm o valor com ICMS (no AliExpress o ICMS do pedido foi dividido entre os itens na proporção do preço; no Mercado Livre já com cupom; frete grátis nos dois).
 Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com frete e impostos) e devem ser trocados pelo valor real na compra.
 
 ## Peças
@@ -29,8 +29,8 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | `imu` | IMU BNO085 | 1 | ⚪ não comprado | ~R$ 75 | | |
 | `motores` | Motor JGB37-520 12V 76RPM com encoder Hall | 2 | 🛒 no carrinho | R$ 197,39 (2×98,69) | AliExpress | [link](https://pt.aliexpress.com/item/1005009741823069.html) |
 | `servo` | Servo MG996R (direção Ackermann) | 1 | 🛒 no carrinho | R$ 30,97 | AliExpress | [link](https://pt.aliexpress.com/item/1005011712115377.html) |
-| `bateria` | Células LG 18650 (3S) | 3 | ⚪ não comprado | ~R$ 60 (3×20) | | |
-| `bms` | BMS 3S | 1 | ⚪ não comprado | ~R$ 10 | | |
+| `bateria` | Kit bateria 12V: BMS 3S 20A + 3 células LG 18650 3200mAh | 1 | 🛒 no carrinho | R$ 108,46 | Mercado Livre | [link](https://www.mercadolivre.com.br/kit-bateria-12v-bms-3s-20a-3-celulas-lg-3200/up/MLBU773841889) |
+| `carregador` | Carregador 12,6V bivolt, pino P4 | 1 | 🛒 no carrinho | R$ 18,23 | Mercado Livre | [link](https://www.mercadolivre.com.br/carregador-126v-bivolt-p4-para-bateria-de-litio-12v-pino-p4/up/MLBU3717569538) |
 | `buck` | Mini buck DC-DC 12-24V → 5V 3A (pacote com 10) | 10 | 🛒 no carrinho | R$ 32,84 | AliExpress | [link](https://pt.aliexpress.com/item/1005007369519036.html) |
 
 > **Por que um servo?** As regras FIRA 2026 exigem direção tipo Ackermann (eixo dianteiro que esterça, como um carro de verdade).
@@ -41,9 +41,10 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | | Valor |
 |---|---|
 | **Gasto até agora** (comprado) | **R$ 179,29** |
-| No carrinho (servo, motores, buck) | R$ 261,20 |
-| Ainda sem escolher (estimativa: IMU, células, BMS) | ~R$ 145 |
-| **Total previsto** | **~R$ 586** |
+| No carrinho AliExpress (servo, motores, buck) | R$ 261,20 |
+| No carrinho Mercado Livre (kit bateria, carregador) | R$ 126,69 |
+| Ainda sem escolher (estimativa: IMU) | ~R$ 75 |
+| **Total previsto** | **~R$ 642** |
 
 ## Provavelmente vai precisar depois
 
@@ -52,6 +53,5 @@ Ainda sem valor, para não esquecer:
 - Chassi e suporte do eixo dianteiro com direção (impresso em 3D, acrílico ou MDF)
 - Rodas e acoplamentos para o eixo de 6 mm dos motores (confirmar se o kit dos motores vem com rodas)
 - Rodas dianteiras e peças da direção (braços, barra de direção) ligadas ao servo
-- Carregador para bateria 3S (balanceador)
 - Fios, conectores (XT60, JST), interruptor geral e fusível
 - Cabo flat da câmera compatível com o conector do P4
