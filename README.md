@@ -4,3 +4,4 @@ Carro autônomo seguidor de linha no estilo FIRA Autonomous Car, com FireBeetle 
 
 - [Lista de peças](PECAS.md)
 - [Conexões (fiação)](CONEXOES.md)
+- [Painel web (depuração/calibração)](web/README.md)
