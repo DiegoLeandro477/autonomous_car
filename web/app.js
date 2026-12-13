@@ -36,7 +36,7 @@
       st.det = m;
       if (st.cfg) Vista3D.atualiza(m, st.cfg);
       if (m.err !== undefined) st.hist.push([m.ms / 1000, m.err]);
-      corta(st.hist, m.ms / 1000); atualizaLinhas();
+      corta(st.hist, m.ms / 1000);
     } else if (m.t === 'tel') { st.tel = m; st.histV.push([m.ms / 1000, m.vel]); corta(st.histV, m.ms / 1000); atualizaStatus(); }
     else if (m.t === 'log') { st.log.unshift(m); st.log.length = Math.min(st.log.length, 30); atualizaLog(); }
   };
@@ -54,30 +54,8 @@
   // ---------- status ----------
   const fmt = (v, d = 1, sinal) => v === undefined || v === null ? '—' : (sinal && v > 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
   function atualizaStatus() {
-    const t = st.tel, d = st.det || {};
-    $('s-vel').textContent = fmt(t.vel, 2);
-    $('s-dir').textContent = fmt(t.dir, 1, true);
-    const sm = st.cfg ? st.cfg.carro.servo_max : 30, f = Math.max(-1, Math.min(1, t.dir / sm));
-    Object.assign($('s-dirb').style, { left: (50 + Math.min(0, f) * 50) + '%', width: Math.abs(f) * 50 + '%' });
-    $('s-err').textContent = fmt(d.err, 1, true);
-    $('s-ang').textContent = fmt(d.ang, 1, true);
-    const pc = Math.max(0, Math.min(100, (t.bat - 9.9) / (12.6 - 9.9) * 100));
-    $('s-bat').textContent = fmt(t.bat, 2);
-    $('s-batp').textContent = 'V · ' + Math.round(pc) + '%';
-    const bb = $('s-batb'); bb.style.width = pc + '%'; bb.style.background = pc < 20 ? COR.red : pc < 40 ? css('--warn') : COR.ok;
-    $('s-rpm').textContent = t.rpm[0] + ' / ' + t.rpm[1];
-    const e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
+    const t = st.tel, e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
     e.className = 'chip est ' + t.est; e.querySelector('b').textContent = nomes[t.est] || t.est;
-    $('s-mini').textContent = `Detecção ${t.fps} qps em ${fmt(t.det_ms)} ms · Voltas ${t.voltas}` +
-      (t.volta_s ? ` (última ${fmt(t.volta_s)} s)` : '') + ` · P4 ${fmt(t.temp)} °C` + (st.det ? ` · quadro ${st.det.n}` : '');
-  }
-  function atualizaLinhas() {
-    const L = st.det.L;
-    $('s-lin').innerHTML = ['E', 'C', 'D'].map(id => {
-      const l = L[id];
-      return `<em style="color:${COR[id]}">${id}</em><div class="q"><i style="width:${l ? l.q * 100 : 0}%;background:${COR[id]}"></i></div>` +
-        `<span>${l ? Math.round(l.q * 100) + '% · ' + (l.tipo === '?' ? 'tipo ?' : l.tipo) : 'não vista'}</span>`;
-    }).join('');
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function atualizaLog() {
@@ -223,7 +201,7 @@
     // mini mapa 3D no canto de baixo à esquerda (pode diminuir puxando o canto de cima à direita)
     st.mm = null;
     if (st.mapa) {
-      const max = Math.min(R.w * 0.42, 340 * r), mw = Math.round(max * st.mapaEsc), mh = Math.round(mw * 0.72), mx = R.ox + 8 * r, my = R.oy + R.h - mh - 8 * r;
+      const max = Math.min(R.w * 0.42, 340 * r), mw = Math.round(max * st.mapaEsc), mh = Math.round(mw * 0.72), mx = 8 * r, my = Hh - mh - 8 * r;
       g.save(); g.translate(mx, my); g.beginPath(); g.roundRect(0, 0, mw, mh, 10 * r); g.clip();
       Vista3D.desenha(g, mw, mh, r, st, COR);
       g.restore(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.5 * r; g.beginPath(); g.roundRect(mx, my, mw, mh, 10 * r); g.stroke();
@@ -232,12 +210,43 @@
       g.stroke();
       st.mm = { x: mx / r, y: my / r, w: mw / r, h: mh / r, max: max / r };
     }
+    // mostradores redondos nos cantos do canvas
+    if (st.tel) hud(W, Hh, r);
     desenhaGrafico($('g1'), st.hist, { sim: true, min: 10, cor: COR.acc, un: ' cm', d: 1 });
     desenhaGrafico($('g2'), st.histV, { de: 0, ate: 0.3, ticks: [0, 0.1, 0.2, 0.3], cor: COR.g2, un: ' m/s', d: 2 });
     const ue = st.hist.at(-1), uv = st.histV.at(-1);
     $('g-err').textContent = ue ? fmt(ue[1], 1, true) + ' cm' : '—';
     $('g-vel').textContent = uv ? fmt(uv[1], 2) + ' m/s' : '—';
   }
+  // ---------- mostradores (HUD) ----------
+  // Anel que enche a partir do topo: para a direita (horário) e/ou para a esquerda (anti-horário).
+  function mostrador(cx, cy, R, r, dirFr, esqFr, cor, txt, un, txt2) {
+    const T = -Math.PI / 2, w = 4.5 * r;
+    g.fillStyle = 'rgba(12,14,17,.82)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    g.strokeStyle = '#2b3039'; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, R - w / 2 - r, 0, 7); g.stroke();
+    g.strokeStyle = cor; g.lineCap = 'round';
+    if (dirFr > 0.005) { g.beginPath(); g.arc(cx, cy, R - w / 2 - r, T, T + Math.min(2, dirFr) * Math.PI); g.stroke(); }
+    if (esqFr > 0.005) { g.beginPath(); g.arc(cx, cy, R - w / 2 - r, T - Math.min(1, esqFr) * Math.PI, T); g.stroke(); }
+    g.lineCap = 'butt';
+    g.fillStyle = COR.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${(txt2 ? 12 : 15) * r}px system-ui`;
+    if (txt2) { g.fillText(txt, cx - R * 0.3, cy - 2 * r); g.fillText(txt2, cx + R * 0.3, cy - 2 * r); g.fillStyle = '#3a404a'; g.fillRect(cx - 0.5 * r, cy - 9 * r, r, 14 * r); }
+    else g.fillText(txt, cx, cy - 2 * r);
+    g.fillStyle = COR.mu; g.font = `${10 * r}px system-ui`; g.fillText(un, cx, cy + 12 * r);
+    g.textBaseline = 'alphabetic';
+  }
+  function hud(W, H, r) {
+    const t = st.tel, c = st.cfg.carro, R = 30 * r, m = 10 * r, passo = 2 * R + 8 * r;
+    const vmax = c.vmax || 0.3, rmax = c.rpm_max || 80, dir = t.dir / (c.servo_max || 30);
+    // canto de cima à esquerda: velocidade e direção
+    mostrador(m + R, m + R, R, r, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
+    mostrador(m + R, m + R + passo, R, r, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'direção');
+    // canto de baixo à direita: rodas e bateria
+    mostrador(W - m - R, H - m - R, R, r, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM E|D', String(t.rpm[1]));
+    const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9)));
+    mostrador(W - m - R, H - m - R - passo, R, r, pc * 2, 0, pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok, fmt(t.bat, 1), Math.round(pc * 100) + '% bat');
+  }
+
   function linha(pts, P) {
     g.beginPath(); let aberto = false;
     for (const [x, y] of pts) { const p = P(x, y); if (!p) { aberto = false; continue; } aberto ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); aberto = true; }

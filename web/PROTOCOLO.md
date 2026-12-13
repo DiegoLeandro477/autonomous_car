@@ -19,7 +19,7 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
  "dist":[-0.01,0,0,0],
  "H":[190.99,145.01,1690.5, 0,28.04,5595.2, 0,0.9063,10.565],
  "bird":{"x":[-100,100],"y":[10,150]},
- "carro":{"cam_frente":20,"entre_eixos":20,"bitola":15,"largura":18,"servo_max":30},
+ "carro":{"cam_frente":20,"entre_eixos":20,"bitola":15,"largura":18,"servo_max":30,"vmax":0.26,"rpm_max":76},
  "faixa":57,
  "par":{"vel":70,"olhar":70,"kp":1.0,"kd":0.05,"delta":35},
  "padrao":{"vel":70,"olhar":70,"kp":1.0,"kd":0.05,"delta":35}}
@@ -28,6 +28,7 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
 - `H` = homografia 3×3 (por linhas) **chão (cm) → pixel sem distorção**, com `H[8] > 0`.
   Vem da calibração (folha com 4 marcas medidas no chão).
 - `bird` = área da vista de cima (1 px = 1 cm).
+- `carro.vmax` (m/s) e `carro.rpm_max` = fundo de escala dos mostradores redondos de velocidade e rodas.
 - `par` = valores atuais dos ajustes; `padrao` = valores de fábrica.
 
 ### `det`: a cada quadro da detecção (~30 por segundo, ~300 bytes)

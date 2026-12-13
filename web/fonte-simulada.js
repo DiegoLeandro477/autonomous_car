@@ -158,7 +158,7 @@
       this.aoEstado('Simulação no navegador (dados fictícios)', true);
       this.aoReceber({
         t: 'cfg', v: 1, img: [IMG_W, IMG_H], K, dist: DIST, H, bird: BIRD,
-        carro: { cam_frente: CAM_X, entre_eixos: ENTRE_EIXOS, bitola: 15, largura: 18, servo_max: 30 },
+        carro: { cam_frente: CAM_X, entre_eixos: ENTRE_EIXOS, bitola: 15, largura: 18, servo_max: 30, vmax: 0.26, rpm_max: 76 },
         faixa: 57, par: this.par, padrao: this.padrao,
       });
       this.log('info', 'P4 pronto. Câmera 320×240, detecção a 30 qps.');

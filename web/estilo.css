@@ -70,3 +70,4 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 #menu button:hover{color:var(--ink);background:#262b33}
 #menu button[aria-checked=true],#menu button[aria-pressed=true]{background:var(--vinho);color:#ffe3ea;box-shadow:0 0 12px 2px rgba(196,40,86,.65)}
 @media(prefers-reduced-motion:reduce){#menu,#menu button{transition:none}}
+.lt2{font-size:14px;font-weight:600;margin:0;color:var(--mu)}
