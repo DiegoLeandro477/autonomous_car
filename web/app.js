@@ -64,7 +64,30 @@
     const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9))), n = $('bat-n');
     n.setAttribute('width', (19 * pc).toFixed(1)); n.setAttribute('fill', pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok);
     $('bat-v').textContent = fmt(t.bat, 2) + ' V'; $('bat-p').textContent = Math.round(pc * 100) + '%';
+    avisoBat(pc, t.bat);
   }
+  // tensão ao lado da bateria: clique no chip mostra/oculta (lembrado no navegador)
+  const batV = () => { try { return localStorage.getItem('painel-bat-v') !== '0'; } catch (e) { return true; } };
+  $('bat-v').hidden = !batV();
+  $('bat').addEventListener('click', () => {
+    const on = $('bat-v').hidden; $('bat-v').hidden = !on;
+    try { localStorage.setItem('painel-bat-v', on ? '1' : '0'); } catch (e) {}
+  });
+  // aviso no meio da tela quando a bateria chega a 20%: só UMA vez por abertura da página.
+  // Precisa de 3 leituras seguidas abaixo do limite (uma queda rápida na arrancada não dispara).
+  const BAT_AVISO = 0.2, aviso = { baixas: 0, feito: false };
+  function avisoBat(pc, v) {
+    if (aviso.feito) return;
+    aviso.baixas = pc <= BAT_AVISO ? aviso.baixas + 1 : 0;
+    if (aviso.baixas < 3) return;
+    aviso.feito = true;
+    $('ab-txt').textContent = `A bateria está em ${Math.round(pc * 100)}% (${fmt(v, 2)} V). Carregue antes de continuar, para não estragar as células.`;
+    $('aviso-bat').hidden = false; $('ab-ok').focus();
+  }
+  const fechaAviso = () => { $('aviso-bat').hidden = true; };
+  $('ab-ok').addEventListener('click', fechaAviso);
+  $('aviso-bat').addEventListener('click', ev => { if (ev.target === ev.currentTarget) fechaAviso(); });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('aviso-bat').hidden) fechaAviso(); });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function atualizaLog() {
     $('s-log').innerHTML = st.log.map(m => {

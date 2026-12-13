@@ -166,7 +166,7 @@
       this.par = {};
       for (const g of this.grupos) for (const it of g.itens) { if (it.k in nvs) it.v = nvs[it.k]; it.gravado = it.v; this.par[it.k] = it.v; }
       this.img = 'foto'; this.modo = 'auto'; this.man = { vel: 0, dir: 0, t: 0 };
-      this.estado = 'rodando'; this.bat = 11.9; this.voltas = 0;
+      this.estado = 'rodando'; this.bat = +new URLSearchParams(location.search).get('bat') || 11.9; // ?bat=10.3 testa o aviso de bateria baixa this.voltas = 0;
       this.n = 0; this.t0 = performance.now();
       this.reinicia(0.6);
     }
@@ -176,7 +176,7 @@
       this.sAnt = s; this.tVolta = performance.now(); this.errAnt = null;
     }
     iniciar() {
-      this.aoEstado('Simulação no navegador (dados fictícios)', true);
+      this.aoEstado('Conectado', true);
       this.aoReceber({
         t: 'cfg', v: 1, img: [IMG_W, IMG_H], K, dist: DIST, H, bird: BIRD,
         carro: { cam_frente: CAM_X, entre_eixos: ENTRE_EIXOS, bitola: 15, largura: 18, servo_max: 30, vmax: 0.26, rpm_max: 76 },
