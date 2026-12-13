@@ -144,19 +144,19 @@
       this.aoReceber = () => {}; this.aoQuadro = () => {}; this.aoEstado = () => {};
       // Parâmetros ajustáveis, no formato que o P4 vai mandar. "gravado" imita a NVS (guardado neste navegador).
       this.grupos = [
-        { nome: 'Velocidade', itens: [
+        { nome: 'Velocidade', icone: 'velocidade', itens: [
           { k: 'vel', nome: 'Velocidade base', desc: '% da máxima nas retas', tipo: 'slider', min: 0, max: 100, passo: 1, un: '%', v: 70 },
           { k: 'vel_min', nome: 'Velocidade mínima', desc: '% nas curvas fechadas', tipo: 'slider', min: 0, max: 100, passo: 1, un: '%', v: 40 },
           { k: 'rampa', nome: 'Aceleração', desc: 'tempo de 0 ao máximo', tipo: 'numero', min: 0.1, max: 3, passo: 0.1, un: 's', v: 0.3 },
         ] },
-        { nome: 'Direção', itens: [
+        { nome: 'Direção', icone: 'direcao', itens: [
           { k: 'olhar', nome: 'Olhar à frente', desc: 'distância do alvo', tipo: 'slider', min: 30, max: 140, passo: 5, un: 'cm', v: 70 },
           { k: 'kp', nome: 'Kp', desc: 'força da direção', tipo: 'slider', min: 0, max: 3, passo: 0.05, v: 1.0 },
           { k: 'ki', nome: 'Ki', desc: 'corrige desvio constante', tipo: 'slider', min: 0, max: 0.2, passo: 0.005, v: 0 },
           { k: 'kd', nome: 'Kd', desc: 'amortece o zigue-zague', tipo: 'slider', min: 0, max: 0.5, passo: 0.01, v: 0.05 },
           { k: 'controle', nome: 'Método', desc: 'como calcula o servo', tipo: 'selecao', opcoes: [{ v: 'pp', nome: 'Pure pursuit' }, { v: 'pid', nome: 'PID no erro lateral' }], v: 'pp' },
         ] },
-        { nome: 'Visão', itens: [
+        { nome: 'Visão', icone: 'visao', itens: [
           { k: 'delta', nome: 'Limiar da linha', desc: 'brilho acima do vizinho', tipo: 'slider', min: 5, max: 90, passo: 1, v: 35 },
           { k: 'sat_max', nome: 'Saturação máx.', desc: 'ignora cores (o verde)', tipo: 'numero', min: 0, max: 255, passo: 1, v: 80 },
           { k: 'media_trac', nome: 'Média do tracejado', desc: 'decide C pela média de vários quadros', tipo: 'marcar', v: true },

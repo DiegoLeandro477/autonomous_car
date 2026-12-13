@@ -77,11 +77,22 @@
   // Cada item: k, nome, desc, tipo (slider | numero | selecao | marcar), min, max, passo, un, opcoes, v (valor em uso), gravado (valor no NVS).
   // Mudou e saiu do campo -> manda {"t":"par"} e o P4 já usa. Bolinha amarela = diferente do gravado. "Gravar" -> {"t":"gravar"}.
   const aj = { itens: {} };
+  // ícones que o P4 pode pedir pelo nome no campo "icone" de cada grupo (traço simples, 24×24)
+  const ICONES = {
+    velocidade: '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/>',
+    direcao: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v6M5 14l5-1M19 14l-5-1"/>',
+    visao: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    motor: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+    bateria: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>',
+    sensor: '<path d="M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1.5"/>',
+    geral: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  };
+  const icone = n => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ICONES.geral}</svg>`;
   const igual = (a, b) => (typeof a === 'number' ? Math.abs(a - b) < 1e-9 : a === b);
   const casas = p => (String(p).split('.')[1] || '').length;
   function montaAjustes(m) {
     aj.itens = {};
-    $('aj').innerHTML = m.grupos.map(gr => `<details class="grp"><summary><span class="dot" title="Tem alteração não gravada"></span>${esc(gr.nome)}<small>${gr.itens.length}</small></summary>` + gr.itens.map(it => {
+    $('aj').innerHTML = m.grupos.map(gr => `<details class="grp"><summary><span class="dot" title="Tem alteração não gravada"></span>${icone(gr.icone)}${esc(gr.nome)}<small>${gr.itens.length}</small></summary>` + gr.itens.map(it => {
       aj.itens[it.k] = it;
       const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
       let inp = '';
@@ -138,9 +149,9 @@
     $('b-gravar').disabled = !n;
     $('aj-pend').hidden = !n; $('aj-pend').textContent = n === 1 ? '1 alteração não gravada' : n + ' alterações não gravadas';
   }
-  $('b-gravar').addEventListener('click', () => { $('b-gravar').disabled = true; $('b-gravar').textContent = 'Gravando…'; fonte.enviar({ t: 'gravar' }); });
+  $('b-gravar').addEventListener('click', () => { $('b-gravar').disabled = true; $('b-gravar').lastChild.textContent = ' Gravando…'; fonte.enviar({ t: 'gravar' }); });
   function gravado(m) {
-    $('b-gravar').textContent = 'Gravar';
+    $('b-gravar').lastChild.textContent = ' Gravar';
     if (m.ok) for (const k in aj.itens) aj.itens[k].gravado = aj.itens[k].v;
     marcas();
   }

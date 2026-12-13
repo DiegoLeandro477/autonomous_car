@@ -32,14 +32,15 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
 A página monta o quadrante de ajustes **só com o que vier aqui**. Para criar um ajuste novo, basta o P4 mandá-lo.
 ```json
 {"t":"params","grupos":[
-  {"nome":"Direção","itens":[
+  {"nome":"Direção","icone":"direcao","itens":[
     {"k":"kp","nome":"Kp","desc":"força da direção","tipo":"slider","min":0,"max":3,"passo":0.05,"v":1.2,"gravado":1.0},
     {"k":"controle","nome":"Método","desc":"como calcula o servo","tipo":"selecao",
      "opcoes":[{"v":"pp","nome":"Pure pursuit"},{"v":"pid","nome":"PID no erro lateral"}],"v":"pp","gravado":"pp"}]},
-  {"nome":"Visão","itens":[
+  {"nome":"Visão","icone":"visao","itens":[
     {"k":"sat_max","nome":"Saturação máx.","desc":"ignora cores","tipo":"numero","min":0,"max":255,"passo":1,"v":80,"gravado":80},
     {"k":"media_trac","nome":"Média do tracejado","desc":"decide C por vários quadros","tipo":"marcar","v":true,"gravado":true}]}]}
 ```
+- `icone` do grupo (opcional): `velocidade`, `direcao`, `visao`, `motor`, `bateria`, `sensor` ou `geral` (padrão). Os desenhos ficam na página.
 - `tipo`: `slider` (trilho + caixa de número), `numero` (só a caixa), `selecao` (lista, com `opcoes`), `marcar` (caixinha, valor true/false).
 - `min`, `max`, `passo`, `un` (unidade, opcional) valem para `slider` e `numero`. `desc` é bem curta (uma linha).
 - `v` = valor **em uso agora** (RAM). `gravado` = valor guardado na **NVS** (o que volta depois de reiniciar).
