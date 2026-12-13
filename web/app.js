@@ -95,43 +95,42 @@
   // ---------- modo automático / manual ----------
   // Manual: a página manda {"t":"man","vel":-1..1,"dir":°} 20 vezes por segundo.
   // Se o P4 ficar 0,4 s sem receber, ele para o carro sozinho (segurança).
-  const man = { on: false, vel: 0, dir: 0, arrasto: false, teclas: new Set() };
+  const man = { on: false, vel: 0, dir: 0, arrDir: false, arrVel: false, teclas: new Set() };
   for (const b of document.querySelectorAll('.seg2 button')) b.addEventListener('click', () => {
     man.on = b.dataset.m === 'manual';
     for (const o of document.querySelectorAll('.seg2 button')) o.setAttribute('aria-checked', o === b);
-    $('man').hidden = !man.on; man.vel = man.dir = 0; posKnob(0, 0);
+    $('man').hidden = !man.on; man.vel = man.dir = 0; mostraMan();
     fonte.enviar({ t: 'modo', v: man.on ? 'manual' : 'auto' });
   });
   const smax = () => (st.cfg ? st.cfg.carro.servo_max : 30);
-  function posKnob(nx, ny) {
-    const R = $('pad').clientWidth / 2 - 23;
-    $('knob').style.transform = `translate(${nx * R}px, ${ny * R}px)`;
+  // dois comandos separados: direção (deslizar na horizontal) e velocidade (na vertical, ré até 50%)
+  function mostraMan() {
+    const th = $('trk-dir'), tv = $('trk-vel');
+    $('kn-dir').style.transform = `translateX(${(man.dir / smax()) * (th.clientWidth / 2 - 26)}px)`;
+    $('kn-vel').style.transform = `translateY(${-man.vel * (tv.clientHeight / 2 - 26)}px)`;
     $('man-vel').textContent = Math.round(man.vel * 100) + '%';
     $('man-dir').textContent = (man.dir > 0 ? '+' : '') + Math.round(man.dir) + '°';
   }
-  {
-    const pad = $('pad');
-    const mexe = e => {
-      const r = pad.getBoundingClientRect(), R = r.width / 2 - 23;
-      let nx = (e.clientX - r.left - r.width / 2) / R, ny = (e.clientY - r.top - r.height / 2) / R;
-      const d = Math.hypot(nx, ny); if (d > 1) { nx /= d; ny /= d; }
-      man.vel = Math.max(-0.5, -ny); man.dir = nx * smax(); posKnob(nx, ny);
-    };
-    pad.addEventListener('pointerdown', e => { man.arrasto = true; pad.setPointerCapture(e.pointerId); mexe(e); });
-    pad.addEventListener('pointermove', e => { if (man.arrasto) mexe(e); });
-    const solta = () => { man.arrasto = false; man.vel = man.dir = 0; posKnob(0, 0); };
-    pad.addEventListener('pointerup', solta); pad.addEventListener('pointercancel', solta);
+  function trilho(id, flag, calc) {
+    const el = $(id), mexe = e => { const r = el.getBoundingClientRect(); calc(r, e); mostraMan(); };
+    el.addEventListener('pointerdown', e => { man[flag] = true; el.setPointerCapture(e.pointerId); mexe(e); });
+    el.addEventListener('pointermove', e => { if (man[flag]) mexe(e); });
+    const solta = () => { man[flag] = false; if (flag === 'arrDir') man.dir = 0; else man.vel = 0; mostraMan(); };
+    el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
   }
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  trilho('trk-dir', 'arrDir', (r, e) => { man.dir = lim((e.clientX - r.left - r.width / 2) / (r.width / 2 - 26), -1, 1) * smax(); });
+  trilho('trk-vel', 'arrVel', (r, e) => { man.vel = lim(-(e.clientY - r.top - r.height / 2) / (r.height / 2 - 26), -0.5, 1); });
   const TECLAS = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 't', KeyS: 't', ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd' };
   addEventListener('keydown', e => { if (man.on && TECLAS[e.code] && e.target.tagName !== 'INPUT') { e.preventDefault(); man.teclas.add(TECLAS[e.code]); } });
   addEventListener('keyup', e => { if (TECLAS[e.code]) man.teclas.delete(TECLAS[e.code]); });
   addEventListener('blur', () => man.teclas.clear());
   setInterval(() => {
     if (!man.on) return;
-    if (!man.arrasto) {
-      const k = man.teclas, f = (k.has('f') ? 1 : 0) - (k.has('t') ? 0.5 : 0), d = (k.has('d') ? 1 : 0) - (k.has('e') ? 1 : 0);
-      man.vel = f; man.dir = d * smax(); posKnob(d, -f);
-    }
+    const k = man.teclas;
+    if (!man.arrDir) man.dir = ((k.has('d') ? 1 : 0) - (k.has('e') ? 1 : 0)) * smax();
+    if (!man.arrVel) man.vel = (k.has('f') ? 1 : 0) - (k.has('t') ? 0.5 : 0);
+    mostraMan();
     fonte.enviar({ t: 'man', vel: +man.vel.toFixed(2), dir: +man.dir.toFixed(1) });
   }, 50);
 
