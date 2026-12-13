@@ -240,6 +240,7 @@
     g.textBaseline = 'alphabetic';
   }
   function hud(W, H, r) {
+    st.hb = null;
     if (st.hudMin) return;
     const t = st.tel, c = st.cfg.carro, rr = r * st.hudEsc, R = 22 * rr, m = 8 * r, topo = 44 * r, passo = 2 * R + 6 * rr;
     const vmax = c.vmax || 0.3, rmax = c.rpm_max || 80, dir = t.dir / (c.servo_max || 30);
@@ -247,18 +248,20 @@
     mostrador(m + R, topo + R, R, rr, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
     mostrador(m + R, topo + R + passo, R, rr, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'dir.');
     mostrador(m + R, topo + R + 2 * passo, R, rr, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM', String(t.rpm[1]));
+    // alça de redimensionar no canto de baixo à esquerda da coluna
+    const baixo = topo + 2 * R + 2 * passo + 4 * r;
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5 * r; g.beginPath();
+    for (const k of [5, 10]) { g.moveTo(m, baixo - k * r); g.lineTo(m + k * r, baixo); }
+    g.stroke();
+    st.hb = { x: m / r, y: baixo / r, topo: topo / r, base: (baixo - topo) / r / st.hudEsc };
   }
-  { // controles dos mostradores: diminuir, aumentar (até +15%), minimizar
-    const ESC_MIN = 0.6, ESC_MAX = 1.15;
-    try { const h = JSON.parse(localStorage.getItem('painel-hud')); if (h) { st.hudEsc = Math.max(ESC_MIN, Math.min(ESC_MAX, +h.esc || 1)); st.hudMin = !!h.min; } } catch (e) {}
-    const salva = () => { try { localStorage.setItem('painel-hud', JSON.stringify({ esc: st.hudEsc, min: st.hudMin })); } catch (e) {} };
-    const atual = () => {
-      $('hud-min').setAttribute('aria-expanded', !st.hudMin); $('hud-min').title = st.hudMin ? 'Mostrar mostradores' : 'Minimizar mostradores';
-      $('hud-menos').disabled = st.hudMin || st.hudEsc <= ESC_MIN + 1e-6; $('hud-mais').disabled = st.hudMin || st.hudEsc >= ESC_MAX - 1e-6;
-    };
-    $('hud-menos').addEventListener('click', () => { st.hudEsc = Math.max(ESC_MIN, +(st.hudEsc - 0.1).toFixed(2)); salva(); atual(); });
-    $('hud-mais').addEventListener('click', () => { st.hudEsc = Math.min(ESC_MAX, +(st.hudEsc + 0.05).toFixed(2)); salva(); atual(); });
-    $('hud-min').addEventListener('click', () => { st.hudMin = !st.hudMin; salva(); atual(); });
+  // mostradores: minimizar no botão; tamanho na alça (de 60% até +15%)
+  const HUD_MIN = 0.6, HUD_MAX = 1.15;
+  function salvaHud() { try { localStorage.setItem('painel-hud', JSON.stringify({ esc: st.hudEsc, min: st.hudMin })); } catch (e) {} }
+  {
+    try { const h = JSON.parse(localStorage.getItem('painel-hud')); if (h) { st.hudEsc = Math.max(HUD_MIN, Math.min(HUD_MAX, +h.esc || 1)); st.hudMin = !!h.min; } } catch (e) {}
+    const atual = () => { $('hud-min').setAttribute('aria-expanded', !st.hudMin); $('hud-min').title = st.hudMin ? 'Mostrar mostradores' : 'Esconder mostradores'; };
+    $('hud-min').addEventListener('click', () => { st.hudMin = !st.hudMin; salvaHud(); atual(); });
     atual();
   }
 
@@ -268,15 +271,20 @@
     g.stroke();
   }
 
-  { // arrastar a alça do mini mapa
+  { // arrastar as alças: mini mapa (canto de cima à direita) e mostradores (canto de baixo à esquerda)
     let arr = null;
-    const naAlca = e => st.mm && e.offsetX > st.mm.x + st.mm.w - 22 && e.offsetX < st.mm.x + st.mm.w + 4 && e.offsetY > st.mm.y - 4 && e.offsetY < st.mm.y + 22;
-    cv.addEventListener('pointerdown', e => { if (naAlca(e)) { arr = true; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
-    cv.addEventListener('pointermove', e => {
-      if (arr && st.mm) { st.mapaEsc = Math.max(0.45, Math.min(1, (e.offsetX - st.mm.x) / st.mm.max)); }
-      cv.style.cursor = arr || naAlca(e) ? 'nesw-resize' : '';
+    const alcaMapa = e => st.mm && e.offsetX > st.mm.x + st.mm.w - 22 && e.offsetX < st.mm.x + st.mm.w + 4 && e.offsetY > st.mm.y - 4 && e.offsetY < st.mm.y + 22;
+    const alcaHud = e => st.hb && e.offsetX > st.hb.x - 6 && e.offsetX < st.hb.x + 18 && e.offsetY > st.hb.y - 18 && e.offsetY < st.hb.y + 6;
+    cv.addEventListener('pointerdown', e => {
+      arr = alcaHud(e) ? 'hud' : alcaMapa(e) ? 'mapa' : null;
+      if (arr) { cv.setPointerCapture(e.pointerId); e.preventDefault(); }
     });
-    cv.addEventListener('pointerup', () => { if (arr) { arr = null; guarda(); } });
+    cv.addEventListener('pointermove', e => {
+      if (arr === 'mapa' && st.mm) st.mapaEsc = Math.max(0.45, Math.min(1, (e.offsetX - st.mm.x) / st.mm.max));
+      if (arr === 'hud' && st.hb) st.hudEsc = Math.max(HUD_MIN, Math.min(HUD_MAX, (e.offsetY - st.hb.topo) / st.hb.base));
+      cv.style.cursor = arr === 'hud' || (!arr && alcaHud(e)) ? 'nesw-resize' : arr === 'mapa' || alcaMapa(e) ? 'nesw-resize' : '';
+    });
+    cv.addEventListener('pointerup', () => { if (arr === 'mapa') guarda(); if (arr === 'hud') salvaHud(); arr = null; });
     cv.style.touchAction = 'none';
   }
 
