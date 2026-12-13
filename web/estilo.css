@@ -195,3 +195,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .it .in{justify-content:flex-end}
 @media(prefers-reduced-motion:reduce){.knob .enc,.knob{transition:none}}
 .knob.fino{outline:2px dashed #ffd9e3;outline-offset:3px}
+/* bolinha menor */
+.knob{width:44px;height:44px;border-width:1.5px}
+.knob .kv b{font-size:12.5px}
+.knob .kv small{font-size:8.5px;margin-top:1px}
+.knob.arr{box-shadow:0 0 0 4px var(--brilho),0 0 14px var(--brilho)}
