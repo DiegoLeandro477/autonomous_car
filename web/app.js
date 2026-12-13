@@ -56,6 +56,10 @@
   function atualizaStatus() {
     const t = st.tel, e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
     e.className = 'chip est ' + t.est; e.querySelector('b').textContent = nomes[t.est] || t.est;
+    // bateria 3S: 9,9 V (3,3 V/célula) = 0%, 12,6 V (4,2 V/célula) = 100%
+    const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9))), n = $('bat-n');
+    n.setAttribute('width', (19 * pc).toFixed(1)); n.setAttribute('fill', pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok);
+    $('bat-v').textContent = fmt(t.bat, 2) + ' V'; $('bat-p').textContent = Math.round(pc * 100) + '%';
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function atualizaLog() {
@@ -241,10 +245,8 @@
     // canto de cima à esquerda: velocidade e direção
     mostrador(m + R, m + R, R, r, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
     mostrador(m + R, m + R + passo, R, r, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'dir.');
-    // canto de baixo à direita: rodas e bateria
+    // canto de baixo à direita: rodas
     mostrador(W - m - R, H - m - R, R, r, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM', String(t.rpm[1]));
-    const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9)));
-    mostrador(W - m - R, H - m - R - passo, R, r, pc * 2, 0, pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok, fmt(t.bat, 1), Math.round(pc * 100) + '%');
   }
 
   function linha(pts, P) {
