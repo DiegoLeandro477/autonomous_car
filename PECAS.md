@@ -9,6 +9,7 @@ O valor de cada peça é o **custo total pago** (produto + frete + impostos/impo
 |---|---|
 | ⚪ não comprado | Ainda falta comprar |
 | 🛒 no carrinho | Escolhido e no carrinho, ainda não pago |
+| ⚫ opcional | Fica para depois; não entra no total previsto |
 | 🟡 aguardando | Comprado, esperando chegar |
 | 🔵 chegou | Já está em mãos |
 | 🟣 montado | Instalado no robô |
@@ -26,12 +27,16 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | `cam` | Câmera OV5647 120° | 1 | 🟡 aguardando | R$ 16,43 | AliExpress | [link](https://pt.aliexpress.com/item/1005003386791483.html) |
 | `display` | Display TFT SPI ST7789V | 1 | 🟡 aguardando | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
 | `ponte h` | Ponte H ZK-5AD | 1 | 🟡 aguardando | R$ 13,64 | AliExpress | [link](https://pt.aliexpress.com/item/1005006308936405.html) |
-| `imu` | IMU BNO085 | 1 | ⚪ não comprado | ~R$ 75 | | |
+| `imu` | IMU BNO085 | 1 | ⚫ opcional | ~R$ 54 | AliExpress | |
 | `motores` | Motor JGB37-520 12V 76RPM com encoder Hall | 2 | 🛒 no carrinho | R$ 197,39 (2×98,69) | AliExpress | [link](https://pt.aliexpress.com/item/1005009741823069.html) |
 | `servo` | Servo MG996R (direção Ackermann) | 1 | 🛒 no carrinho | R$ 30,97 | AliExpress | [link](https://pt.aliexpress.com/item/1005011712115377.html) |
 | `bateria` | Kit bateria 12V: BMS 3S 20A + 3 células LG 18650 3200mAh | 1 | 🛒 no carrinho | R$ 108,46 | Mercado Livre | [link](https://www.mercadolivre.com.br/kit-bateria-12v-bms-3s-20a-3-celulas-lg-3200/up/MLBU773841889) |
 | `carregador` | Carregador 12,6V bivolt, pino P4 | 1 | 🛒 no carrinho | R$ 18,23 | Mercado Livre | [link](https://www.mercadolivre.com.br/carregador-126v-bivolt-p4-para-bateria-de-litio-12v-pino-p4/up/MLBU3717569538) |
 | `buck` | Mini buck DC-DC 12-24V → 5V 3A (pacote com 10) | 10 | 🛒 no carrinho | R$ 32,84 | AliExpress | [link](https://pt.aliexpress.com/item/1005007369519036.html) |
+
+> **IMU fica para depois.** A primeira versão do carro usa só a câmera e os encoders dos motores.
+> O BNO085 foi achado por ~R$ 45 com frete grátis; com ~20% de ICMS deve sair por ~R$ 54.
+> Ao ligar os fios no `P4`, deixe os pinos I2C (SDA/SCL) livres para encaixar o IMU depois sem refazer nada.
 
 > **Por que um servo?** As regras FIRA 2026 exigem direção tipo Ackermann (eixo dianteiro que esterça, como um carro de verdade).
 > Os dois motores ficam na tração traseira e o servo vira as rodas da frente.
@@ -43,8 +48,8 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | **Gasto até agora** (comprado) | **R$ 179,29** |
 | No carrinho AliExpress (servo, motores, buck) | R$ 261,20 |
 | No carrinho Mercado Livre (kit bateria, carregador) | R$ 126,69 |
-| Ainda sem escolher (estimativa: IMU) | ~R$ 75 |
-| **Total previsto** | **~R$ 642** |
+| **Total previsto** | **R$ 567,18** |
+| Opcional, fora do total (IMU BNO085) | ~R$ 54 |
 
 ## Provavelmente vai precisar depois
 
