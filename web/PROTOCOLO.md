@@ -20,16 +20,36 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
  "H":[190.99,145.01,1690.5, 0,28.04,5595.2, 0,0.9063,10.565],
  "bird":{"x":[-100,100],"y":[10,150]},
  "carro":{"cam_frente":20,"entre_eixos":20,"bitola":15,"largura":18,"servo_max":30,"vmax":0.26,"rpm_max":76},
- "faixa":57,
- "par":{"vel":70,"olhar":70,"kp":1.0,"kd":0.05,"delta":35},
- "padrao":{"vel":70,"olhar":70,"kp":1.0,"kd":0.05,"delta":35}}
+ "faixa":57}
 ```
 - `K` = fx, fy, cx, cy da câmera (pixels). `dist` = k1..k4 do modelo *fisheye* do OpenCV.
 - `H` = homografia 3×3 (por linhas) **chão (cm) → pixel sem distorção**, com `H[8] > 0`.
   Vem da calibração (folha com 4 marcas medidas no chão).
 - `bird` = área da vista de cima (1 px = 1 cm).
 - `carro.vmax` (m/s) e `carro.rpm_max` = fundo de escala dos mostradores redondos de velocidade e rodas.
-- `par` = valores atuais dos ajustes; `padrao` = valores de fábrica.
+
+### `params`: uma vez, logo depois do `cfg`: a lista de ajustes
+A página monta o quadrante de ajustes **só com o que vier aqui**. Para criar um ajuste novo, basta o P4 mandá-lo.
+```json
+{"t":"params","grupos":[
+  {"nome":"Direção","itens":[
+    {"k":"kp","nome":"Kp","desc":"força da direção","tipo":"slider","min":0,"max":3,"passo":0.05,"v":1.2,"gravado":1.0},
+    {"k":"controle","nome":"Método","desc":"como calcula o servo","tipo":"selecao",
+     "opcoes":[{"v":"pp","nome":"Pure pursuit"},{"v":"pid","nome":"PID no erro lateral"}],"v":"pp","gravado":"pp"}]},
+  {"nome":"Visão","itens":[
+    {"k":"sat_max","nome":"Saturação máx.","desc":"ignora cores","tipo":"numero","min":0,"max":255,"passo":1,"v":80,"gravado":80},
+    {"k":"media_trac","nome":"Média do tracejado","desc":"decide C por vários quadros","tipo":"marcar","v":true,"gravado":true}]}]}
+```
+- `tipo`: `slider` (trilho + caixa de número), `numero` (só a caixa), `selecao` (lista, com `opcoes`), `marcar` (caixinha, valor true/false).
+- `min`, `max`, `passo`, `un` (unidade, opcional) valem para `slider` e `numero`. `desc` é bem curta (uma linha).
+- `v` = valor **em uso agora** (RAM). `gravado` = valor guardado na **NVS** (o que volta depois de reiniciar).
+  Se forem diferentes, a página mostra a bolinha amarela.
+
+### `par_ok`: resposta a cada `par` recebido
+`{"t":"par_ok","k":"kp","v":1.2}`: o valor que o P4 **realmente aplicou** (já limitado entre min e max).
+
+### `gravado`: resposta ao `gravar`
+`{"t":"gravado","ok":true}`: tudo o que está em uso foi gravado na NVS (`ok:false` se a gravação falhou).
 
 ### `det`: a cada quadro da detecção (~30 por segundo, ~300 bytes)
 ```json
@@ -74,7 +94,8 @@ O pedido `img` da página escolhe o conteúdo: `foto` = foto da câmera; `filtro
 ## Página → P4 (texto JSON)
 ```json
 {"t":"img","v":"foto"}            // foto | filtro
-{"t":"par","k":"kp","v":1.2}      // vel | olhar | kp | kd | delta
+{"t":"par","k":"kp","v":1.2}      // mudou um ajuste (mandado quando sai do campo / solta o slider). O P4 aplica na hora, sem gravar
+{"t":"gravar"}                    // grava todos os valores em uso na NVS
 {"t":"cmd","c":"iniciar"}         // iniciar | parar (corta os motores na hora)
 {"t":"modo","v":"manual"}         // auto | manual
 {"t":"man","vel":0.4,"dir":-12}   // só no modo manual, 20 por segundo

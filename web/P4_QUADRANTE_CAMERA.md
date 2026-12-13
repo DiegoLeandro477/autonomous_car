@@ -54,9 +54,10 @@ Nunca gastar CPU do P4 com coisas visuais.
 | `bird` | área da vista de cima usada pelo detector (hoje x −100..100, y 10..150) |
 | `carro` | `cam_frente`, `entre_eixos`, `bitola`, `largura`, `servo_max` (cm, °) medidos no carro |
 | `faixa` | largura da faixa (57 cm) |
-| `par`, `padrao` | valores atuais e de fábrica dos ajustes (`vel`, `olhar`, `kp`, `kd`, `delta`) |
 
 Se a calibração mudar, mande `cfg` de novo: a página aceita a qualquer momento.
+Logo depois do `cfg`, mande `params` (a lista de ajustes, ver `PROTOCOLO.md`). Os ajustes vivem em RAM; `gravar` copia para a NVS
+(`nvs_set_*` + `nvs_commit`), e no boot o P4 lê da NVS.
 
 ---
 

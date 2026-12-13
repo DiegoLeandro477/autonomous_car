@@ -31,7 +31,10 @@
   // ---------- recebendo dados ----------
   fonte.aoEstado = (txt, ok) => { const c = $('con'); c.className = 'chip ' + (ok ? 'ok' : 'bad'); c.querySelector('b').textContent = txt; };
   fonte.aoReceber = m => {
-    if (m.t === 'cfg') { st.cfg = m; montaAjustes(); pedeImagem(); }
+    if (m.t === 'cfg') { st.cfg = m; pedeImagem(); }
+    else if (m.t === 'params') montaAjustes(m);
+    else if (m.t === 'par_ok') { const it = aj.itens[m.k]; if (it) { it.v = m.v; mostraValor(it); marcas(); } }
+    else if (m.t === 'gravado') gravado(m);
     else if (m.t === 'det') {
       st.det = m;
       if (st.cfg) Vista3D.atualiza(m, st.cfg);
@@ -70,24 +73,65 @@
     }).join('');
   }
 
-  // ---------- ajustes ----------
-  const AJ = [
-    { k: 'vel', n: 'Velocidade', d: '% do máximo', min: 0, max: 100, st: 1, f: v => v + '%' },
-    { k: 'olhar', n: 'Olhar à frente', d: 'distância do alvo', min: 30, max: 140, st: 5, f: v => v + ' cm' },
-    { k: 'kp', n: 'Ganho Kp', d: 'força da direção', min: 0, max: 3, st: 0.05, f: v => v.toFixed(2) },
-    { k: 'kd', n: 'Ganho Kd', d: 'amortece o zigue-zague', min: 0, max: 0.5, st: 0.01, f: v => v.toFixed(2) },
-    { k: 'delta', n: 'Limiar da linha', d: 'brilho acima do vizinho', min: 5, max: 90, st: 1, f: v => String(v) },
-  ];
-  function montaAjustes() {
-    const par = st.cfg.par;
-    $('aj').innerHTML = AJ.map(a => `<div class="sl"><label for="p-${a.k}">${a.n}<small>${a.d}</small></label>` +
-      `<input type="range" id="p-${a.k}" min="${a.min}" max="${a.max}" step="${a.st}" value="${par[a.k]}"><output id="o-${a.k}">${a.f(+par[a.k])}</output></div>`).join('');
-    for (const a of AJ) $('p-' + a.k).addEventListener('input', ev => { const v = +ev.target.value; $('o-' + a.k).textContent = a.f(v); fonte.enviar({ t: 'par', k: a.k, v }); });
+  // ---------- ajustes (montados a partir do que o P4 manda em "params") ----------
+  // Cada item: k, nome, desc, tipo (slider | numero | selecao | marcar), min, max, passo, un, opcoes, v (valor em uso), gravado (valor no NVS).
+  // Mudou e saiu do campo -> manda {"t":"par"} e o P4 já usa. Bolinha amarela = diferente do gravado. "Gravar" -> {"t":"gravar"}.
+  const aj = { itens: {} };
+  const igual = (a, b) => (typeof a === 'number' ? Math.abs(a - b) < 1e-9 : a === b);
+  const casas = p => (String(p).split('.')[1] || '').length;
+  function montaAjustes(m) {
+    aj.itens = {};
+    $('aj').innerHTML = m.grupos.map(gr => `<div class="grp"><h3>${esc(gr.nome)}</h3>` + gr.itens.map(it => {
+      aj.itens[it.k] = it;
+      const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
+      let inp = '';
+      if (it.tipo === 'slider') inp = `<span class="mm">${esc(it.min)}</span><input type="range" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}"><span class="mm">${esc(it.max)}</span><input type="number" id="${id}-n" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}" aria-label="${esc(it.nome)}">${un}`;
+      else if (it.tipo === 'numero') inp = `<input type="number" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}">${un}<span class="mm">${esc(it.min)} a ${esc(it.max)}</span>`;
+      else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
+      else if (it.tipo === 'marcar') inp = `<input type="checkbox" id="${id}">`;
+      return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
+    }).join('') + '</div>').join('');
+    for (const k in aj.itens) liga(aj.itens[k]);
+    marcas();
   }
-  $('b-pad').addEventListener('click', () => {
-    if (!st.cfg) return;
-    for (const a of AJ) { const v = st.cfg.padrao[a.k], el = $('p-' + a.k); el.value = v; $('o-' + a.k).textContent = a.f(v); fonte.enviar({ t: 'par', k: a.k, v }); }
-  });
+  function mostraValor(it) {
+    const el = $('p-' + it.k); if (!el) return;
+    if (it.tipo === 'marcar') el.checked = !!it.v;
+    else el.value = it.v;
+    const n = $('p-' + it.k + '-n'); if (n) n.value = (+it.v).toFixed(casas(it.passo || 1));
+  }
+  function liga(it) {
+    mostraValor(it);
+    const el = $('p-' + it.k), n = $('p-' + it.k + '-n');
+    const envia = v => {
+      if (it.tipo === 'slider' || it.tipo === 'numero') { v = +v; if (Number.isNaN(v)) return mostraValor(it); v = Math.max(it.min, Math.min(it.max, v)); }
+      if (igual(v, it.v)) return mostraValor(it);
+      it.v = v; mostraValor(it); marcas();
+      fonte.enviar({ t: 'par', k: it.k, v });
+    };
+    if (it.tipo === 'slider') {
+      el.addEventListener('input', () => { n.value = (+el.value).toFixed(casas(it.passo || 1)); });
+      el.addEventListener('change', () => envia(el.value));          // soltou o slider
+      n.addEventListener('change', () => envia(n.value));            // saiu do campo / Enter
+    } else if (it.tipo === 'numero') el.addEventListener('change', () => envia(el.value));
+    else if (it.tipo === 'selecao') el.addEventListener('change', () => envia(el.value));
+    else if (it.tipo === 'marcar') el.addEventListener('change', () => envia(el.checked));
+  }
+  function marcas() {
+    let n = 0;
+    for (const k in aj.itens) {
+      const it = aj.itens[k], mod = !igual(it.v, it.gravado); if (mod) n++;
+      document.querySelector(`.it[data-k="${CSS.escape(k)}"]`)?.classList.toggle('mod', mod);
+    }
+    $('b-gravar').disabled = !n;
+    $('aj-pend').hidden = !n; $('aj-pend').textContent = n === 1 ? '1 alteração não gravada' : n + ' alterações não gravadas';
+  }
+  $('b-gravar').addEventListener('click', () => { $('b-gravar').disabled = true; $('b-gravar').textContent = 'Gravando…'; fonte.enviar({ t: 'gravar' }); });
+  function gravado(m) {
+    $('b-gravar').textContent = 'Gravar';
+    if (m.ok) for (const k in aj.itens) aj.itens[k].gravado = aj.itens[k].v;
+    marcas();
+  }
   // um botão só: inicia quando está parado, para quando está rodando
   $('b-ini').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: st.tel && st.tel.est === 'rodando' ? 'parar' : 'iniciar' }));
   addEventListener('keydown', ev => { if (ev.code === 'Space') { ev.preventDefault(); fonte.enviar({ t: 'cmd', c: 'parar' }); } }); // espaço só PARA, nunca inicia
