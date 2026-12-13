@@ -221,7 +221,7 @@
   // ---------- mostradores (HUD) ----------
   // Anel que enche a partir do topo: para a direita (horário) e/ou para a esquerda (anti-horário).
   function mostrador(cx, cy, R, r, dirFr, esqFr, cor, txt, un, txt2) {
-    const T = -Math.PI / 2, w = 4.5 * r;
+    const T = -Math.PI / 2, w = 3.5 * r;
     g.fillStyle = 'rgba(12,14,17,.82)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
     g.strokeStyle = '#2b3039'; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, R - w / 2 - r, 0, 7); g.stroke();
     g.strokeStyle = cor; g.lineCap = 'round';
@@ -229,22 +229,22 @@
     if (esqFr > 0.005) { g.beginPath(); g.arc(cx, cy, R - w / 2 - r, T - Math.min(1, esqFr) * Math.PI, T); g.stroke(); }
     g.lineCap = 'butt';
     g.fillStyle = COR.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${(txt2 ? 12 : 15) * r}px system-ui`;
-    if (txt2) { g.fillText(txt, cx - R * 0.3, cy - 2 * r); g.fillText(txt2, cx + R * 0.3, cy - 2 * r); g.fillStyle = '#3a404a'; g.fillRect(cx - 0.5 * r, cy - 9 * r, r, 14 * r); }
+    g.font = `700 ${(txt2 ? 9.5 : 12) * r}px system-ui`;
+    if (txt2) { g.fillText(txt, cx - R * 0.32, cy - 2 * r); g.fillText(txt2, cx + R * 0.32, cy - 2 * r); g.fillStyle = '#3a404a'; g.fillRect(cx - 0.5 * r, cy - 7 * r, r, 10 * r); }
     else g.fillText(txt, cx, cy - 2 * r);
-    g.fillStyle = COR.mu; g.font = `${10 * r}px system-ui`; g.fillText(un, cx, cy + 12 * r);
+    g.fillStyle = COR.mu; g.font = `${8 * r}px system-ui`; g.fillText(un, cx, cy + 9 * r);
     g.textBaseline = 'alphabetic';
   }
   function hud(W, H, r) {
-    const t = st.tel, c = st.cfg.carro, R = 30 * r, m = 10 * r, passo = 2 * R + 8 * r;
+    const t = st.tel, c = st.cfg.carro, R = 22 * r, m = 8 * r, passo = 2 * R + 6 * r;
     const vmax = c.vmax || 0.3, rmax = c.rpm_max || 80, dir = t.dir / (c.servo_max || 30);
     // canto de cima à esquerda: velocidade e direção
     mostrador(m + R, m + R, R, r, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
-    mostrador(m + R, m + R + passo, R, r, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'direção');
+    mostrador(m + R, m + R + passo, R, r, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'dir.');
     // canto de baixo à direita: rodas e bateria
-    mostrador(W - m - R, H - m - R, R, r, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM E|D', String(t.rpm[1]));
+    mostrador(W - m - R, H - m - R, R, r, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM', String(t.rpm[1]));
     const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9)));
-    mostrador(W - m - R, H - m - R - passo, R, r, pc * 2, 0, pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok, fmt(t.bat, 1), Math.round(pc * 100) + '% bat');
+    mostrador(W - m - R, H - m - R - passo, R, r, pc * 2, 0, pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok, fmt(t.bat, 1), Math.round(pc * 100) + '%');
   }
 
   function linha(pts, P) {
