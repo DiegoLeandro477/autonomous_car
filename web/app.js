@@ -81,7 +81,7 @@
   const casas = p => (String(p).split('.')[1] || '').length;
   function montaAjustes(m) {
     aj.itens = {};
-    $('aj').innerHTML = m.grupos.map(gr => `<div class="grp"><h3>${esc(gr.nome)}</h3>` + gr.itens.map(it => {
+    $('aj').innerHTML = m.grupos.map(gr => `<details class="grp"><summary><span class="dot" title="Tem alteração não gravada"></span>${esc(gr.nome)}<small>${gr.itens.length}</small></summary>` + gr.itens.map(it => {
       aj.itens[it.k] = it;
       const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
       let inp = '';
@@ -90,7 +90,7 @@
       else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
       else if (it.tipo === 'marcar') inp = `<input type="checkbox" id="${id}">`;
       return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}${it.tipo === 'slider' ? `<span class="val" id="${id}-v"></span>` : ''}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
-    }).join('') + '</div>').join('');
+    }).join('') + '</details>').join('');
     for (const k in aj.itens) liga(aj.itens[k]);
     marcas();
   }
@@ -132,6 +132,7 @@
       const it = aj.itens[k], mod = !igual(it.v, it.gravado); if (mod) n++;
       document.querySelector(`.it[data-k="${CSS.escape(k)}"]`)?.classList.toggle('mod', mod);
     }
+    for (const gr of document.querySelectorAll('.grp')) gr.classList.toggle('mod', !!gr.querySelector('.it.mod'));
     $('b-gravar').disabled = !n;
     $('aj-pend').hidden = !n; $('aj-pend').textContent = n === 1 ? '1 alteração não gravada' : n + ' alterações não gravadas';
   }
