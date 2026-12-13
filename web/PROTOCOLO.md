@@ -58,7 +58,7 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
 {"t":"tel","ms":41300,"est":"rodando","modo":"auto","vel":0.18,"rpm":[53,54],"dir":-0.6,
  "bat":11.82,"fps":30,"det_ms":4.1,"voltas":2,"volta_s":68.4,"temp":48.5}
 ```
-`est` = `rodando` | `parado` | `emergencia`. `vel` em m/s. `bat` em volts (3S). `temp` = °C do chip.
+`est` = `rodando` | `parado` | `emergencia` (emergência é disparada pelo próprio P4, por exemplo bateria muito baixa). `vel` em m/s. `bat` em volts (3S). `temp` = °C do chip.
 
 ### `log`: avisos
 ```json
@@ -75,7 +75,7 @@ O pedido `img` da página escolhe o conteúdo: `foto` = foto da câmera; `filtro
 ```json
 {"t":"img","v":"foto"}            // foto | filtro
 {"t":"par","k":"kp","v":1.2}      // vel | olhar | kp | kd | delta
-{"t":"cmd","c":"iniciar"}         // iniciar | parar | emergencia
+{"t":"cmd","c":"iniciar"}         // iniciar | parar (corta os motores na hora)
 {"t":"modo","v":"manual"}         // auto | manual
 {"t":"man","vel":0.4,"dir":-12}   // só no modo manual, 20 por segundo
 ```

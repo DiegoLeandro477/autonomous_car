@@ -178,7 +178,7 @@
       else if (m.t === 'par' && m.k in this.par) this.par[m.k] = +m.v;
       else if (m.t === 'cmd') {
         if (m.c === 'iniciar') { this.estado = 'rodando'; this.log('info', 'Partida.'); }
-        else if (m.c === 'parar') { this.estado = 'parado'; this.log('info', 'Parando.'); }
+        else if (m.c === 'parar') { this.estado = 'parado'; this.car.v = 0; this.log('info', 'Parado: motores cortados.'); }
         else if (m.c === 'emergencia') { this.estado = 'emergencia'; this.car.v = 0; this.log('erro', 'EMERGÊNCIA: motores cortados.'); }
       }
     }

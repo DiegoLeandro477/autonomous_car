@@ -56,7 +56,7 @@
   function atualizaStatus() {
     const t = st.tel, e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
     e.className = 'chip est ' + t.est; e.querySelector('b').textContent = nomes[t.est] || t.est;
-    const bi = $('b-ini'), rod = t.est === 'rodando'; bi.textContent = rod ? 'Parar' : 'Iniciar'; bi.className = rod ? 'para' : 'go';
+    const bi = $('b-ini'), rod = t.est === 'rodando'; bi.innerHTML = rod ? 'Parar <small>(espaço)</small>' : 'Iniciar'; bi.className = rod ? 'para' : 'go';
     // bateria 3S: 9,9 V (3,3 V/célula) = 0%, 12,6 V (4,2 V/célula) = 100%
     const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9))), n = $('bat-n');
     n.setAttribute('width', (19 * pc).toFixed(1)); n.setAttribute('fill', pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok);
@@ -90,8 +90,7 @@
   });
   // um botão só: inicia quando está parado, para quando está rodando
   $('b-ini').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: st.tel && st.tel.est === 'rodando' ? 'parar' : 'iniciar' }));
-  $('b-emg').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: 'emergencia' }));
-  addEventListener('keydown', ev => { if (ev.code === 'Space') { ev.preventDefault(); fonte.enviar({ t: 'cmd', c: 'emergencia' }); } });
+  addEventListener('keydown', ev => { if (ev.code === 'Space') { ev.preventDefault(); fonte.enviar({ t: 'cmd', c: 'parar' }); } }); // espaço só PARA, nunca inicia
 
   // ---------- modo automático / manual ----------
   // Manual: a página manda {"t":"man","vel":-1..1,"dir":°} 20 vezes por segundo.

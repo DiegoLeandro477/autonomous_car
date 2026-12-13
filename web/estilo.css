@@ -89,3 +89,5 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .pad i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#8c1c3c;box-shadow:0 0 14px rgba(196,40,86,.6);z-index:1}
 .man-txt p{margin:2px 0}.man-txt b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:6px}
 .para{background:#3a404a}
+#b-ini{min-height:52px;font-size:18px;font-weight:700}#b-ini small{font-weight:400;font-size:13px;opacity:.8}
+.para{background:var(--red);color:#fff}
