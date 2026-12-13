@@ -10,7 +10,7 @@
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const COR = { E: css('--E'), C: css('--C'), D: css('--D'), ink: css('--ink'), mu: css('--mu'), ln: css('--ln'), ok: css('--ok'), red: css('--red'), acc: css('--acc'), g2: css('--g2') };
 
-  const st = { cfg: null, det: null, tel: null, cam: false, linhas: false, caminho: false, mapa: true, mapaEsc: 1, mm: null, cima: false, img: {}, hist: [], histV: [], log: [] };
+  const st = { cfg: null, det: null, tel: null, cam: false, linhas: false, caminho: false, mapa: true, mapaEsc: 1, mm: null, hudEsc: 1, hudMin: false, cima: false, img: {}, hist: [], histV: [], log: [] };
 
   // ---------- geometria: chão (cm) -> pixel da câmera (com distorção da lente) ----------
   function projetar(x, y) {
@@ -240,13 +240,26 @@
     g.textBaseline = 'alphabetic';
   }
   function hud(W, H, r) {
-    const t = st.tel, c = st.cfg.carro, R = 22 * r, m = 8 * r, passo = 2 * R + 6 * r;
+    if (st.hudMin) return;
+    const t = st.tel, c = st.cfg.carro, rr = r * st.hudEsc, R = 22 * rr, m = 8 * r, topo = 44 * r, passo = 2 * R + 6 * rr;
     const vmax = c.vmax || 0.3, rmax = c.rpm_max || 80, dir = t.dir / (c.servo_max || 30);
-    // canto de cima à esquerda: velocidade e direção
-    mostrador(m + R, m + R, R, r, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
-    mostrador(m + R, m + R + passo, R, r, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'dir.');
-    // canto de baixo à direita: rodas
-    mostrador(W - m - R, H - m - R, R, r, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM', String(t.rpm[1]));
+    // coluna no canto de cima à esquerda: velocidade, direção, rodas
+    mostrador(m + R, topo + R, R, rr, 2 * t.vel / vmax, 0, COR.acc, fmt(t.vel, 2), 'm/s');
+    mostrador(m + R, topo + R + passo, R, rr, Math.max(0, dir), Math.max(0, -dir), '#3d8bff', fmt(t.dir, 0, true) + '°', 'dir.');
+    mostrador(m + R, topo + R + 2 * passo, R, rr, t.rpm[1] / rmax, t.rpm[0] / rmax, '#3d8bff', String(t.rpm[0]), 'RPM', String(t.rpm[1]));
+  }
+  { // controles dos mostradores: diminuir, aumentar (até +15%), minimizar
+    const ESC_MIN = 0.6, ESC_MAX = 1.15;
+    try { const h = JSON.parse(localStorage.getItem('painel-hud')); if (h) { st.hudEsc = Math.max(ESC_MIN, Math.min(ESC_MAX, +h.esc || 1)); st.hudMin = !!h.min; } } catch (e) {}
+    const salva = () => { try { localStorage.setItem('painel-hud', JSON.stringify({ esc: st.hudEsc, min: st.hudMin })); } catch (e) {} };
+    const atual = () => {
+      $('hud-min').setAttribute('aria-expanded', !st.hudMin); $('hud-min').title = st.hudMin ? 'Mostrar mostradores' : 'Minimizar mostradores';
+      $('hud-menos').disabled = st.hudMin || st.hudEsc <= ESC_MIN + 1e-6; $('hud-mais').disabled = st.hudMin || st.hudEsc >= ESC_MAX - 1e-6;
+    };
+    $('hud-menos').addEventListener('click', () => { st.hudEsc = Math.max(ESC_MIN, +(st.hudEsc - 0.1).toFixed(2)); salva(); atual(); });
+    $('hud-mais').addEventListener('click', () => { st.hudEsc = Math.min(ESC_MAX, +(st.hudEsc + 0.05).toFixed(2)); salva(); atual(); });
+    $('hud-min').addEventListener('click', () => { st.hudMin = !st.hudMin; salva(); atual(); });
+    atual();
   }
 
   function linha(pts, P) {

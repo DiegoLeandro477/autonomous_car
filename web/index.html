@@ -18,6 +18,11 @@
 <main>
   <section id="q-cam" aria-label="Câmera e linhas">
     <div class="tela"><canvas id="cv"></canvas>
+      <div class="hud-ctl" role="group" aria-label="Mostradores">
+        <button id="hud-min" aria-expanded="true" title="Minimizar mostradores"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/></svg></button>
+        <button id="hud-menos" title="Diminuir mostradores" aria-label="Diminuir mostradores">−</button>
+        <button id="hud-mais" title="Aumentar mostradores" aria-label="Aumentar mostradores">+</button>
+      </div>
       <div class="barra-cam">
         <div id="menu" role="toolbar" aria-label="Opções da imagem">
           <button id="bt-cam" role="switch" aria-checked="false" title="Câmera (foto)" aria-label="Câmera"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>

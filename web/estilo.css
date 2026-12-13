@@ -72,3 +72,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 @media(prefers-reduced-motion:reduce){#menu,#menu button{transition:none}}
 .lt2{font-size:14px;font-weight:600;margin:0;color:var(--mu)}
 .bat{gap:8px;font-variant-numeric:tabular-nums}.bat svg{color:var(--mu)}#bat-p{color:var(--mu)}
+.hud-ctl{position:absolute;top:8px;left:8px;display:flex;gap:2px;padding:2px;background:rgba(20,23,28,.85);border-radius:8px}
+.hud-ctl button{width:28px;height:28px;min-height:0;padding:0;display:grid;place-items:center;background:none;color:var(--mu);font-size:18px;line-height:1;border-radius:6px}
+.hud-ctl button:hover:not(:disabled){color:var(--ink);background:#262b33}
+.hud-ctl button:disabled{opacity:.35;cursor:default}
+#hud-min[aria-expanded=true]{color:var(--ink)}
