@@ -34,7 +34,25 @@
     <p class="leg"><span class="E">E contínua</span><span class="C">C tracejada</span><span class="D">D contínua</span></p>
   </section>
 
-  <section id="q-status" aria-label="Estado">
+  <section id="q-status" aria-label="Controle">
+    <div class="tit"><h2 class="lt2">Controle</h2>
+      <div class="seg2" role="radiogroup" aria-label="Modo">
+        <button role="radio" data-m="auto" aria-checked="true">Automático</button>
+        <button role="radio" data-m="manual" aria-checked="false">Manual</button>
+      </div>
+    </div>
+    <div class="bts">
+      <button id="b-ini" class="go">Iniciar</button>
+      <button id="b-emg" class="emg">EMERGÊNCIA <small>(espaço)</small></button>
+    </div>
+    <div id="man" hidden>
+      <div class="pad" id="pad" aria-label="Joystick: frente e ré na vertical, direção na horizontal"><i id="knob"></i></div>
+      <div class="man-txt">
+        <p><b id="man-vel">0%</b> velocidade</p>
+        <p><b id="man-dir">0°</b> direção</p>
+        <p class="mini">Arraste a bolinha, ou use as setas / W A S D. Soltou, o carro para.</p>
+      </div>
+    </div>
     <h2 class="lt2">Log</h2>
     <ul class="log" id="s-log"></ul>
   </section>
@@ -47,11 +65,6 @@
   <section id="q-aj" aria-label="Ajustes">
     <div class="tit"><h2>Ajustes ao vivo</h2><button id="b-pad" class="lt">Restaurar padrões</button></div>
     <div id="aj"></div>
-    <div class="bts">
-      <button id="b-ini" class="go">Iniciar</button>
-      <button id="b-par">Parar</button>
-      <button id="b-emg" class="emg">EMERGÊNCIA <small>(espaço)</small></button>
-    </div>
   </section>
 </main>
 <p class="nota" id="nota">Dados fictícios: tudo é gerado por uma simulação dentro do navegador, no mesmo formato que o P4 vai mandar.</p>

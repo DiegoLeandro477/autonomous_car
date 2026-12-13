@@ -144,7 +144,7 @@
       this.aoReceber = () => {}; this.aoQuadro = () => {}; this.aoEstado = () => {};
       this.par = { vel: 70, olhar: 70, kp: 1.0, kd: 0.05, delta: 35 };
       this.padrao = { ...this.par };
-      this.img = 'foto';
+      this.img = 'foto'; this.modo = 'auto'; this.man = { vel: 0, dir: 0, t: 0 };
       this.estado = 'rodando'; this.bat = 11.9; this.voltas = 0;
       this.n = 0; this.t0 = performance.now();
       this.reinicia(0.6);
@@ -172,7 +172,9 @@
     log(nivel, txt) { this.aoReceber({ t: 'log', ms: Math.round(performance.now() - this.t0), nivel, txt }); }
 
     enviar(m) { // comandos que a página manda para o P4
-      if (m.t === 'img') this.img = m.v; // foto | filtro | cima
+      if (m.t === 'img') this.img = m.v; // foto | filtro
+      else if (m.t === 'modo') { this.modo = m.v === 'manual' ? 'manual' : 'auto'; this.log('info', this.modo === 'manual' ? 'Modo manual.' : 'Modo automático.'); }
+      else if (m.t === 'man') this.man = { vel: Math.max(-0.5, Math.min(1, +m.vel || 0)), dir: Math.max(-30, Math.min(30, +m.dir || 0)), t: performance.now() };
       else if (m.t === 'par' && m.k in this.par) this.par[m.k] = +m.v;
       else if (m.t === 'cmd') {
         if (m.c === 'iniciar') { this.estado = 'rodando'; this.log('info', 'Partida.'); }
@@ -193,7 +195,9 @@
 
     passo(dt) {
       const c = this.car;
-      const vmax = 0.26, alvo = this.estado === 'rodando' ? vmax * this.par.vel / 100 : 0;
+      const vmax = 0.26, manual = this.modo === 'manual', vivo = performance.now() - this.man.t < 400; // 0,4 s sem comando = para
+      let alvo = this.estado === 'rodando' ? vmax * this.par.vel / 100 : 0;
+      if (manual) { alvo = this.estado === 'rodando' && vivo ? vmax * this.man.vel : 0; if (this.estado !== 'emergencia') c.dirAlvo = vivo ? this.man.dir : 0; }
       if (this.estado === 'emergencia') c.v = 0; else c.v += (alvo - c.v) * Math.min(1, dt / 0.3);
       const passoServo = 300 * dt; // °/s
       c.dir += Math.max(-passoServo, Math.min(passoServo, c.dirAlvo - c.dir));
@@ -206,7 +210,7 @@
         this.ultVolta = tv; this.log('info', `Volta ${this.voltas} em ${tv.toFixed(1)} s.`);
       }
       this.sAnt = s;
-      if (Math.abs(d + FAIXA / 2) > 0.42) { this.log('aviso', 'Saiu da faixa. Recolocando o carro.'); this.reinicia(s + 0.3); }
+      if (Math.abs(d + FAIXA / 2) > (this.modo === 'manual' ? 0.75 : 0.42)) { this.log('aviso', 'Saiu da faixa. Recolocando o carro.'); this.reinicia(s + 0.3); }
       if (this.estado === 'rodando') this.bat -= dt * 0.0006 * (0.3 + this.par.vel / 100);
     }
 
@@ -247,7 +251,7 @@
         this.errAnt = err;
         dir -= P.kd * derr;
         dir = Math.max(-30, Math.min(30, dir));
-        if (this.estado !== 'emergencia') c.dirAlvo = dir;
+        if (this.estado !== 'emergencia' && this.modo === 'auto') c.dirAlvo = dir;
         // rota planejada: arco do pure pursuit até o alvo, depois o centro da faixa
         const rota = [], k = 2 * Math.sin(al) / ld;
         for (let s = 0; ; s += 10) {
@@ -267,7 +271,7 @@
       const rpm = v => +(v / (PI * 0.065) * 60).toFixed(0);
       const ve = c.v * (1 - k * bit / 2), vd = c.v * (1 + k * bit / 2);
       this.aoReceber({
-        t: 'tel', ms: Math.round(performance.now() - this.t0), est: this.estado,
+        t: 'tel', ms: Math.round(performance.now() - this.t0), est: this.estado, modo: this.modo,
         vel: +c.v.toFixed(3), rpm: [rpm(ve), rpm(vd)], dir: +c.dir.toFixed(1),
         bat: +(this.bat + gauss() * 0.01 - (this.estado === 'rodando' ? 0.08 : 0)).toFixed(2),
         fps: 30, det_ms: +(3.6 + Math.random() * 1.2).toFixed(1), voltas: this.voltas,

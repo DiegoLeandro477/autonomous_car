@@ -55,7 +55,7 @@ O P4 **não desenha nada**. Ele manda números; o navegador desenha.
 
 ### `tel`: estado do carro (~10 por segundo)
 ```json
-{"t":"tel","ms":41300,"est":"rodando","vel":0.18,"rpm":[53,54],"dir":-0.6,
+{"t":"tel","ms":41300,"est":"rodando","modo":"auto","vel":0.18,"rpm":[53,54],"dir":-0.6,
  "bat":11.82,"fps":30,"det_ms":4.1,"voltas":2,"volta_s":68.4,"temp":48.5}
 ```
 `est` = `rodando` | `parado` | `emergencia`. `vel` em m/s. `bat` em volts (3S). `temp` = °C do chip.
@@ -76,7 +76,16 @@ O pedido `img` da página escolhe o conteúdo: `foto` = foto da câmera; `filtro
 {"t":"img","v":"foto"}            // foto | filtro
 {"t":"par","k":"kp","v":1.2}      // vel | olhar | kp | kd | delta
 {"t":"cmd","c":"iniciar"}         // iniciar | parar | emergencia
+{"t":"modo","v":"manual"}         // auto | manual
+{"t":"man","vel":0.4,"dir":-12}   // só no modo manual, 20 por segundo
 ```
+
+### Modo manual (só para testes; proibido na prova)
+- `vel` de −0,5 (ré) a 1 (fração da velocidade máxima); `dir` em graus (+ = direita).
+- O carro só anda se o estado for `rodando` (botão Iniciar) e não estiver em emergência.
+- **Homem-morto:** se o P4 ficar **0,4 s sem receber `man`**, ele zera a velocidade e centraliza o servo.
+  (A página manda `man` mesmo com o joystick parado, como "sinal de vida".)
+- `tel.modo` informa o modo atual (`auto` | `manual`).
 
 ## Trocar a simulação pelo P4
 No `index.html`, apague a linha `<script src="fonte-simulada.js">`. Sem ela, a página conecta

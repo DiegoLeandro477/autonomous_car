@@ -56,6 +56,7 @@
   function atualizaStatus() {
     const t = st.tel, e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
     e.className = 'chip est ' + t.est; e.querySelector('b').textContent = nomes[t.est] || t.est;
+    const bi = $('b-ini'), rod = t.est === 'rodando'; bi.textContent = rod ? 'Parar' : 'Iniciar'; bi.className = rod ? 'para' : 'go';
     // bateria 3S: 9,9 V (3,3 V/célula) = 0%, 12,6 V (4,2 V/célula) = 100%
     const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9))), n = $('bat-n');
     n.setAttribute('width', (19 * pc).toFixed(1)); n.setAttribute('fill', pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok);
@@ -87,10 +88,53 @@
     if (!st.cfg) return;
     for (const a of AJ) { const v = st.cfg.padrao[a.k], el = $('p-' + a.k); el.value = v; $('o-' + a.k).textContent = a.f(v); fonte.enviar({ t: 'par', k: a.k, v }); }
   });
-  $('b-ini').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: 'iniciar' }));
-  $('b-par').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: 'parar' }));
+  // um botão só: inicia quando está parado, para quando está rodando
+  $('b-ini').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: st.tel && st.tel.est === 'rodando' ? 'parar' : 'iniciar' }));
   $('b-emg').addEventListener('click', () => fonte.enviar({ t: 'cmd', c: 'emergencia' }));
   addEventListener('keydown', ev => { if (ev.code === 'Space') { ev.preventDefault(); fonte.enviar({ t: 'cmd', c: 'emergencia' }); } });
+
+  // ---------- modo automático / manual ----------
+  // Manual: a página manda {"t":"man","vel":-1..1,"dir":°} 20 vezes por segundo.
+  // Se o P4 ficar 0,4 s sem receber, ele para o carro sozinho (segurança).
+  const man = { on: false, vel: 0, dir: 0, arrasto: false, teclas: new Set() };
+  for (const b of document.querySelectorAll('.seg2 button')) b.addEventListener('click', () => {
+    man.on = b.dataset.m === 'manual';
+    for (const o of document.querySelectorAll('.seg2 button')) o.setAttribute('aria-checked', o === b);
+    $('man').hidden = !man.on; man.vel = man.dir = 0; posKnob(0, 0);
+    fonte.enviar({ t: 'modo', v: man.on ? 'manual' : 'auto' });
+  });
+  const smax = () => (st.cfg ? st.cfg.carro.servo_max : 30);
+  function posKnob(nx, ny) {
+    const R = $('pad').clientWidth / 2 - 23;
+    $('knob').style.transform = `translate(${nx * R}px, ${ny * R}px)`;
+    $('man-vel').textContent = Math.round(man.vel * 100) + '%';
+    $('man-dir').textContent = (man.dir > 0 ? '+' : '') + Math.round(man.dir) + '°';
+  }
+  {
+    const pad = $('pad');
+    const mexe = e => {
+      const r = pad.getBoundingClientRect(), R = r.width / 2 - 23;
+      let nx = (e.clientX - r.left - r.width / 2) / R, ny = (e.clientY - r.top - r.height / 2) / R;
+      const d = Math.hypot(nx, ny); if (d > 1) { nx /= d; ny /= d; }
+      man.vel = Math.max(-0.5, -ny); man.dir = nx * smax(); posKnob(nx, ny);
+    };
+    pad.addEventListener('pointerdown', e => { man.arrasto = true; pad.setPointerCapture(e.pointerId); mexe(e); });
+    pad.addEventListener('pointermove', e => { if (man.arrasto) mexe(e); });
+    const solta = () => { man.arrasto = false; man.vel = man.dir = 0; posKnob(0, 0); };
+    pad.addEventListener('pointerup', solta); pad.addEventListener('pointercancel', solta);
+  }
+  const TECLAS = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 't', KeyS: 't', ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd' };
+  addEventListener('keydown', e => { if (man.on && TECLAS[e.code] && e.target.tagName !== 'INPUT') { e.preventDefault(); man.teclas.add(TECLAS[e.code]); } });
+  addEventListener('keyup', e => { if (TECLAS[e.code]) man.teclas.delete(TECLAS[e.code]); });
+  addEventListener('blur', () => man.teclas.clear());
+  setInterval(() => {
+    if (!man.on) return;
+    if (!man.arrasto) {
+      const k = man.teclas, f = (k.has('f') ? 1 : 0) - (k.has('t') ? 0.5 : 0), d = (k.has('d') ? 1 : 0) - (k.has('e') ? 1 : 0);
+      man.vel = f; man.dir = d * smax(); posKnob(d, -f);
+    }
+    fonte.enviar({ t: 'man', vel: +man.vel.toFixed(2), dir: +man.dir.toFixed(1) });
+  }, 50);
 
   // ---------- menu da câmera ----------
   // Fundo: Câmera ligada = foto; desligada = imagem do filtro (fundo preto).
