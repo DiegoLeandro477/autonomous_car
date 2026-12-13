@@ -41,7 +41,7 @@ A página monta o quadrante de ajustes **só com o que vier aqui**. Para criar u
     {"k":"media_trac","nome":"Média do tracejado","desc":"decide C por vários quadros","tipo":"marcar","v":true,"gravado":true}]}]}
 ```
 - `icone` do grupo (opcional): `velocidade`, `direcao`, `visao`, `motor`, `bateria`, `sensor` ou `geral` (padrão). Os desenhos ficam na página.
-- `tipo`: `slider` (trilho + caixa de número), `numero` (só a caixa), `selecao` (lista, com `opcoes`), `marcar` (caixinha, valor true/false).
+- `tipo`: `slider` ou `numero` (os dois viram a bolinha que enche: arrastar pra cima = máximo, pra baixo = mínimo, Shift = meio passo), `selecao` (lista, com `opcoes`), `marcar` (caixinha, valor true/false).
 - `min`, `max`, `passo`, `un` (unidade, opcional) valem para `slider` e `numero`. `desc` é bem curta (uma linha).
 - `v` = valor **em uso agora** (RAM). `gravado` = valor guardado na **NVS** (o que volta depois de reiniciar).
   Se forem diferentes, a página mostra a bolinha amarela.

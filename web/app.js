@@ -88,6 +88,8 @@
     geral: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const icone = n => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ICONES.geral}</svg>`;
+  // slider e numero são desenhados igual: a bolinha que enche (numero com min/max também dá pra arrastar)
+  const bola = it => it.tipo === 'slider' || it.tipo === 'numero';
   const igual = (a, b) => (typeof a === 'number' ? Math.abs(a - b) < 1e-9 : a === b);
   const casas = p => (String(p).split('.')[1] || '').length;
   function montaAjustes(m) {
@@ -97,8 +99,7 @@
       const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
       let inp = '';
       // slider = bolinha que enche: clicar, segurar e arrastar pra cima enche (máximo), pra baixo esvazia (mínimo)
-      if (it.tipo === 'slider') inp = `<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${esc(it.nome)}" aria-valuemin="${esc(it.min)}" aria-valuemax="${esc(it.max)}" title="${esc(it.min)} a ${esc(it.max)}${it.un ? ' ' + esc(it.un) : ''} · arraste pra cima ou pra baixo · Shift = fino"><i class="enc"></i><span class="kv"><b></b>${it.un ? `<small>${esc(it.un)}</small>` : ''}</span></div>`;
-      else if (it.tipo === 'numero') inp = `<input type="number" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}">${un}<span class="mm">${esc(it.min)} a ${esc(it.max)}</span>`;
+      if (bola(it)) inp = `<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${esc(it.nome)}" aria-valuemin="${esc(it.min)}" aria-valuemax="${esc(it.max)}" title="${esc(it.min)} a ${esc(it.max)}${it.un ? ' ' + esc(it.un) : ''} · arraste pra cima ou pra baixo · Shift = fino"><i class="enc"></i><span class="kv"><b></b>${it.un ? `<small>${esc(it.un)}</small>` : ''}</span></div>`;
       else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
       else if (it.tipo === 'marcar') inp = `<input type="checkbox" role="switch" class="sw" id="${id}">`;
       return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
@@ -109,7 +110,7 @@
   function mostraValor(it) {
     const el = $('p-' + it.k); if (!el) return;
     if (it.tipo === 'marcar') el.checked = !!it.v;
-    else if (it.tipo === 'slider') pintaKnob(el, it, it.v);
+    else if (bola(it)) pintaKnob(el, it, it.v);
     else el.value = it.v;
   }
   // casas decimais: as do passo; se o valor caiu num meio passo (feito com Shift), mostra a casa extra
@@ -130,12 +131,12 @@
     mostraValor(it);
     const el = $('p-' + it.k);
     const envia = v => {
-      if (it.tipo === 'slider' || it.tipo === 'numero') { v = +v; if (Number.isNaN(v)) return mostraValor(it); v = Math.max(it.min, Math.min(it.max, v)); }
+      if (bola(it)) { v = +v; if (Number.isNaN(v)) return mostraValor(it); v = Math.max(it.min, Math.min(it.max, v)); }
       if (igual(v, it.v)) return mostraValor(it);
       it.v = v; mostraValor(it); marcas();
       fonte.enviar({ t: 'par', k: it.k, v });
     };
-    if (it.tipo === 'slider') {
+    if (bola(it)) {
       // arrasto vertical, um degrau de cada vez:
       //   normal    -> anda 1 passo a cada poucos px (o vazio->cheio inteiro cabe em ~200 px)
       //   com Shift -> anda MEIO passo a cada 10 px: arrasta mais e varia menos = preciso
@@ -152,7 +153,7 @@
         el.classList.toggle('fino', ini.fino);
         ini.acc += ini.y - ev.clientY; ini.y = ev.clientY;
         const p = passoDe(it), degrau = ini.fino ? p / 2 : p;
-        const px = ini.fino ? 10 : Math.max(2, 200 / ((it.max - it.min) / p || 1));
+        const px = ini.fino ? 10 : Math.max(0.8, 200 / ((it.max - it.min) / p || 1));
         while (Math.abs(ini.acc) >= px) {
           const s = Math.sign(ini.acc); ini.acc -= s * px;
           ini.cur = arredonda(it, ini.cur + s * degrau, degrau);
@@ -170,8 +171,7 @@
         if (v === null) return;
         ev.preventDefault(); ev.stopPropagation(); envia(v);
       });
-    } else if (it.tipo === 'numero') el.addEventListener('change', () => envia(el.value));
-    else if (it.tipo === 'selecao') el.addEventListener('change', () => envia(el.value));
+    } else if (it.tipo === 'selecao') el.addEventListener('change', () => envia(el.value));
     else if (it.tipo === 'marcar') el.addEventListener('change', () => envia(el.checked));
   }
   function marcas() {
