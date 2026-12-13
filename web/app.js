@@ -85,11 +85,11 @@
       aj.itens[it.k] = it;
       const id = 'p-' + esc(it.k), un = it.un ? `<span class="un">${esc(it.un)}</span>` : '';
       let inp = '';
-      if (it.tipo === 'slider') inp = `<span class="mm">${esc(it.min)}</span><input type="range" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}"><span class="mm">${esc(it.max)}</span><input type="number" id="${id}-n" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}" aria-label="${esc(it.nome)}">${un}`;
+      if (it.tipo === 'slider') inp = `<span class="mm">${esc(it.min)}</span><span class="rng"><input type="range" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}"><output id="${id}-b" class="bolha"></output></span><span class="mm">${esc(it.max)}</span>`;
       else if (it.tipo === 'numero') inp = `<input type="number" id="${id}" min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.passo || 1)}">${un}<span class="mm">${esc(it.min)} a ${esc(it.max)}</span>`;
       else if (it.tipo === 'selecao') inp = `<select id="${id}">${(it.opcoes || []).map(o => `<option value="${esc(o.v)}">${esc(o.nome)}</option>`).join('')}</select>`;
       else if (it.tipo === 'marcar') inp = `<input type="checkbox" id="${id}">`;
-      return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
+      return `<div class="it" data-k="${esc(it.k)}"><div class="lb"><label for="${id}"><span class="dot" title="Alterado e não gravado"></span>${esc(it.nome)}${it.tipo === 'slider' ? `<span class="val" id="${id}-v"></span>` : ''}</label><small title="${esc(it.desc || '')}">${esc(it.desc || '')}</small></div><div class="in">${inp}</div></div>`;
     }).join('') + '</div>').join('');
     for (const k in aj.itens) liga(aj.itens[k]);
     marcas();
@@ -98,11 +98,12 @@
     const el = $('p-' + it.k); if (!el) return;
     if (it.tipo === 'marcar') el.checked = !!it.v;
     else el.value = it.v;
-    const n = $('p-' + it.k + '-n'); if (n) n.value = (+it.v).toFixed(casas(it.passo || 1));
+    const v = $('p-' + it.k + '-v'); if (v) v.textContent = fmtAj(it, it.v);
   }
+  const fmtAj = (it, v) => (+v).toFixed(casas(it.passo || 1)).replace('.', ',') + (it.un ? ' ' + it.un : '');
   function liga(it) {
     mostraValor(it);
-    const el = $('p-' + it.k), n = $('p-' + it.k + '-n');
+    const el = $('p-' + it.k), bo = $('p-' + it.k + '-b');
     const envia = v => {
       if (it.tipo === 'slider' || it.tipo === 'numero') { v = +v; if (Number.isNaN(v)) return mostraValor(it); v = Math.max(it.min, Math.min(it.max, v)); }
       if (igual(v, it.v)) return mostraValor(it);
@@ -110,9 +111,17 @@
       fonte.enviar({ t: 'par', k: it.k, v });
     };
     if (it.tipo === 'slider') {
-      el.addEventListener('input', () => { n.value = (+el.value).toFixed(casas(it.passo || 1)); });
-      el.addEventListener('change', () => envia(el.value));          // soltou o slider
-      n.addEventListener('change', () => envia(n.value));            // saiu do campo / Enter
+      // caixinha flutuante com o valor enquanto segura/arrasta; some ao soltar
+      const bolha = () => {
+        const f = (el.value - it.min) / (it.max - it.min || 1);
+        bo.textContent = fmtAj(it, el.value); bo.style.left = `calc(${f * 100}% + ${(0.5 - f) * 18}px)`;
+        $('p-' + it.k + '-v').textContent = fmtAj(it, el.value);
+      };
+      const mostra = on => { if (on) bolha(); bo.classList.toggle('on', on); };
+      el.addEventListener('pointerdown', () => mostra(true));
+      el.addEventListener('input', () => mostra(true));
+      for (const ev of ['pointerup', 'pointercancel', 'blur']) el.addEventListener(ev, () => mostra(false));
+      el.addEventListener('change', () => { mostra(false); envia(el.value); });   // soltou o slider
     } else if (it.tipo === 'numero') el.addEventListener('change', () => envia(el.value));
     else if (it.tipo === 'selecao') el.addEventListener('change', () => envia(el.value));
     else if (it.tipo === 'marcar') el.addEventListener('change', () => envia(el.checked));
