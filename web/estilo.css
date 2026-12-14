@@ -262,3 +262,42 @@ button.chip.bat:focus-visible{outline:2px solid #d77a95;outline-offset:2px}
 .cores .outra{position:relative;width:20px;height:20px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px #3a3f48;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
 .cores .outra input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
 .seg2.mod button{min-height:28px;font-size:12.5px;padding:3px 10px}
+/* ---- Controle (top-right) moderno ---- */
+#q-status{gap:10px}
+#q-status .tit h2{display:flex;align-items:center;gap:6px}
+#q-status .tit .ico{color:#d77a95}
+#q-status .seg2{background:#181b21;border:1px solid #232831;border-radius:10px}
+#q-status .seg2 button{border-radius:7px;transition:background .15s}
+#q-status .seg2 [aria-checked=true]{background:linear-gradient(180deg,#a3264a,#7a1834);box-shadow:0 0 12px rgba(196,40,86,.45)}
+#b-ini{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:12px;font-size:17px;font-weight:700;letter-spacing:.01em;border:1px solid transparent;transition:filter .15s,box-shadow .15s,transform .05s}
+#b-ini:active{transform:scale(.99)}
+#b-ini small{font-weight:500;font-size:11px;opacity:.85;border:1px solid currentColor;border-radius:5px;padding:1px 6px;margin-left:2px}
+#b-ini.go{background:linear-gradient(180deg,#22965a,#17703f);color:#eafff2;border-color:#2fb06c55;box-shadow:0 6px 20px rgba(34,150,90,.25)}
+#b-ini.para{background:linear-gradient(180deg,#e2403f,#b52b2c);color:#fff;border-color:#ff6b6b55;box-shadow:0 6px 22px rgba(226,64,63,.35)}
+#b-ini:hover{filter:brightness(1.08)}
+#man{background:#181b21;border:1px solid #232831;border-radius:12px;padding:12px}
+.trk{background:#12151a;border-color:#2a2f38}
+/* ---- log = janela do Terminal do Mac ---- */
+.term{flex:1;min-height:90px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#1e1e1e;border:1px solid #3a3a3c;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.term-bar{position:relative;flex:none;height:28px;display:flex;align-items:center;background:linear-gradient(180deg,#3a3a3c,#2d2d2f);border-bottom:1px solid #111}
+.term-tit{position:absolute;left:0;right:0;text-align:center;font:500 12px system-ui,-apple-system,sans-serif;color:#a1a1a6;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 70px}
+.luzes{position:relative;z-index:1;display:flex;gap:8px;padding-left:10px}
+.luzes button{width:12px;height:12px;min-height:0;padding:0;border-radius:50%;border:.5px solid rgba(0,0,0,.25);cursor:pointer;position:relative;font-size:0}
+.l-r{background:#ff5f57}.l-y{background:#febc2e}.l-g{background:#28c840}
+.luzes:hover button::after{position:absolute;inset:0;display:grid;place-items:center;font:700 9px/12px system-ui;color:rgba(0,0,0,.6)}
+.luzes:hover .l-r::after{content:"×"}.luzes:hover .l-y::after{content:"−"}.luzes:hover .l-g::after{content:"+"}
+.term-txt{flex:1;margin:0;padding:8px 10px 10px;list-style:none;overflow:auto;font:12.5px/1.55 ui-monospace,"SF Mono",Menlo,Monaco,Consolas,monospace;color:#e6e6e6;min-height:0}
+.term-txt li{white-space:pre-wrap;word-break:break-word}
+.term-txt time{color:#7f8790}
+.term-txt b{font-weight:700;display:inline-block;min-width:5ch}
+.term-txt .info b{color:#5ad4e6}.term-txt .aviso b{color:#f5c84c}.term-txt .erro b{color:#ff6b68}
+.term-txt .aviso{color:#f3e2b0}.term-txt .erro{color:#ffc2c0}
+.term-txt .sis{color:#a1a1a6}
+.term-txt .pr .u{color:#4fd06b;font-weight:700}.term-txt .pr .d{color:#5aa9ff;font-weight:700}
+.cursor{display:inline-block;width:.6em;height:1.1em;vertical-align:-.2em;background:#e6e6e6;animation:cursor 1.1s steps(1) infinite}
+@keyframes cursor{50%{opacity:0}}
+.term-txt::-webkit-scrollbar{width:8px}.term-txt::-webkit-scrollbar-thumb{background:#4a4a4d;border-radius:4px}
+.term.min{flex:none;min-height:0}.term.min .term-txt{display:none}
+.term.max{position:fixed;inset:5vh 6vw;z-index:40;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 100vmax rgba(5,6,8,.6)}
+.term.max .term-txt{font-size:14px}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none}}

@@ -42,7 +42,7 @@
     } else if (m.t === 'tel') { st.tel = m; atualizaStatus(); }
     else if (m.t === 'sis') sistema(m);
     else if (m.t === 'pong') rede.ping = performance.now() - m.n;
-    else if (m.t === 'log') { st.log.unshift(m); st.log.length = Math.min(st.log.length, 30); atualizaLog(); }
+    else if (m.t === 'log') { st.log.push(m); if (st.log.length > 300) st.log.shift(); atualizaLog(); }
   };
   fonte.aoQuadro = async blob => {
     rede.bytes += blob.size;
@@ -59,7 +59,7 @@
   function atualizaStatus() {
     const t = st.tel, e = $('est'), nomes = { rodando: 'Rodando', parado: 'Parado', emergencia: 'EMERGÊNCIA' };
     e.className = 'chip est ' + t.est; e.querySelector('b').textContent = nomes[t.est] || t.est;
-    const bi = $('b-ini'), rod = t.est === 'rodando'; bi.innerHTML = rod ? 'Parar <small>(espaço)</small>' : 'Iniciar'; bi.className = rod ? 'para' : 'go';
+    const bi = $('b-ini'), rod = t.est === 'rodando'; bi.innerHTML = rod ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Parar <small>espaço</small>' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Iniciar'; bi.className = rod ? 'para' : 'go';
     // bateria 3S: 9,9 V (3,3 V/célula) = 0%, 12,6 V (4,2 V/célula) = 100%
     const pc = Math.max(0, Math.min(1, (t.bat - 9.9) / (12.6 - 9.9))), n = $('bat-n');
     n.setAttribute('width', (19 * pc).toFixed(1)); n.setAttribute('fill', pc < 0.2 ? COR.red : pc < 0.4 ? css('--warn') : COR.ok);
@@ -89,12 +89,23 @@
   $('aviso-bat').addEventListener('click', ev => { if (ev.target === ev.currentTarget) fechaAviso(); });
   addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('aviso-bat').hidden) fechaAviso(); });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // ---------- log no estilo Terminal do Mac: o mais novo embaixo, rola sozinho se você estiver no fim ----------
+  const TAG = { info: 'info', aviso: 'aviso', erro: 'erro' };
+  const hora = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const inicio = new Date().toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/\./g, '');
   function atualizaLog() {
-    $('s-log').innerHTML = st.log.map(m => {
-      const s = Math.floor(m.ms / 1000);
-      return `<li class="${esc(m.nivel)}"><time>${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}</time>${esc(m.txt)}</li>`;
-    }).join('');
+    const el = $('s-log'), noFim = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    el.innerHTML = `<li class="sis">Último acesso: ${esc(inicio)} pelo navegador</li>` +
+      st.log.map(m => `<li class="${esc(m.nivel)}"><time>[${hora(m.ms)}]</time> <b>${esc(TAG[m.nivel] || m.nivel)}</b> ${esc(m.txt)}</li>`).join('') +
+      `<li class="pr"><span class="u">p4@carro</span> <span class="d">~/log</span> % <i class="cursor"></i></li>`;
+    if (noFim) el.scrollTop = el.scrollHeight;
   }
+  atualizaLog();
+  // bolinhas da janela: vermelha limpa, amarela minimiza, verde abre em tela cheia (Esc volta)
+  $('t-limpa').addEventListener('click', () => { st.log.length = 0; atualizaLog(); });
+  $('t-min').addEventListener('click', () => { const t = $('term'); t.classList.remove('max'); t.classList.toggle('min'); });
+  $('t-max').addEventListener('click', () => { const t = $('term'); t.classList.remove('min'); t.classList.toggle('max'); $('s-log').scrollTop = 1e9; });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') $('term').classList.remove('max'); });
 
   // ---------- ajustes (montados a partir do que o P4 manda em "params") ----------
   // Cada item: k, nome, desc, tipo (slider | numero | selecao | marcar), min, max, passo, un, opcoes, v (valor em uso), gravado (valor no NVS).

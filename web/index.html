@@ -35,7 +35,7 @@
   </section>
 
   <section id="q-status" aria-label="Controle">
-    <div class="tit"><h2 class="lt2">Controle</h2>
+    <div class="tit"><h2 class="lt2"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg>Controle</h2>
       <div class="seg2" role="radiogroup" aria-label="Modo">
         <button role="radio" data-m="auto" aria-checked="true">Automático</button>
         <button role="radio" data-m="manual" aria-checked="false">Manual</button>
@@ -55,8 +55,17 @@
       </div>
       <p class="mini dica">Soltou, volta ao centro e o carro para. No celular dá para usar os dois ao mesmo tempo.</p>
     </div>
-    <h2 class="lt2">Log</h2>
-    <ul class="log" id="s-log"></ul>
+    <div class="term" id="term">
+      <div class="term-bar">
+        <span class="luzes">
+          <button class="l-r" id="t-limpa" title="Limpar o log" aria-label="Limpar o log"></button>
+          <button class="l-y" id="t-min" title="Minimizar" aria-label="Minimizar o log"></button>
+          <button class="l-g" id="t-max" title="Tela cheia" aria-label="Log em tela cheia"></button>
+        </span>
+        <span class="term-tit">p4@carro: ~/log — zsh</span>
+      </div>
+      <ol class="term-txt" id="s-log" aria-live="polite"></ol>
+    </div>
   </section>
 
   <section id="q-sis" aria-label="Sistema">
