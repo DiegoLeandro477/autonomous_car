@@ -301,3 +301,15 @@ button.chip.bat:focus-visible{outline:2px solid #d77a95;outline-offset:2px}
 .term.max{position:fixed;inset:5vh 6vw;z-index:40;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 100vmax rgba(5,6,8,.6)}
 .term.max .term-txt{font-size:14px}
 @media(prefers-reduced-motion:reduce){.cursor{animation:none}}
+/* terminal fiel ao Terminal do Mac (tema escuro) */
+.term{background:#22252f;border:1px solid #4a4c52;border-radius:11px;box-shadow:0 0 0 .5px #000,0 14px 36px rgba(0,0,0,.55)}
+.term-bar{height:30px;background:#2a2c31;border-bottom:1px solid #15161a}
+.luzes{gap:8px;padding-left:12px}
+.luzes button{width:12.5px;height:12.5px}
+.term-tit{position:static;flex:1;display:flex;align-items:center;gap:7px;padding:0 12px 0 14px;text-align:left;font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#d7d7da;letter-spacing:.01em}
+.term-tit svg{flex:none}
+.term-txt{padding:8px 12px 12px;font:13px/1.45 "SF Mono",Menlo,Monaco,ui-monospace,Consolas,monospace;color:#f2f2f2}
+.term-txt .sis{color:#f2f2f2}
+.term-txt time{color:#8a8f98}
+.term-txt .pr{color:#f2f2f2}
+.cursor{width:.62em;height:1.15em;background:#9a9ca3}

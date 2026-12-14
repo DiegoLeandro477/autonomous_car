@@ -92,12 +92,14 @@
   // ---------- log no estilo Terminal do Mac: o mais novo embaixo, rola sozinho se você estiver no fim ----------
   const TAG = { info: 'info', aviso: 'aviso', erro: 'erro' };
   const hora = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  const inicio = new Date().toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/\./g, '');
+  // "Last login: Mon Dec 14 00:03:40 on ttys000", igual ao Terminal do Mac
+  const inicio = (() => { const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; })();
   function atualizaLog() {
     const el = $('s-log'), noFim = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-    el.innerHTML = `<li class="sis">Último acesso: ${esc(inicio)} pelo navegador</li>` +
+    el.innerHTML = `<li class="sis">Last login: ${esc(inicio)} on ttys000</li>` +
       st.log.map(m => `<li class="${esc(m.nivel)}"><time>[${hora(m.ms)}]</time> <b>${esc(TAG[m.nivel] || m.nivel)}</b> ${esc(m.txt)}</li>`).join('') +
-      `<li class="pr"><span class="u">p4@carro</span> <span class="d">~/log</span> % <i class="cursor"></i></li>`;
+      `<li class="pr">p4@p4 ~ % <i class="cursor"></i></li>`;
     if (noFim) el.scrollTop = el.scrollHeight;
   }
   atualizaLog();
