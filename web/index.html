@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autonomous car (ESP32-P4)</title>
-<meta name="claude:search" content="Painel de depuração e calibração de um carro autônomo seguidor de faixa. Mostra a câmera com as linhas detectadas em perspectiva ou vista de cima, o estado do carro, gráficos de erro lateral e velocidade, e controles deslizantes para ajustar parâmetros ao vivo, com controle manual e botão de iniciar/parar. Painel escuro de quatro quadrantes, estilo console de telemetria.">
+<meta name="claude:search" content="Painel de depuração e calibração de um carro autônomo seguidor de faixa. Mostra a câmera com as linhas detectadas em perspectiva ou vista de cima, o estado do carro, a saúde do ESP32-P4 (CPU por núcleo, memória, threads, Wi-Fi), as medidas do carro físico, e controles para ajustar parâmetros ao vivo, com controle manual e botão de iniciar/parar. Painel escuro de quatro quadrantes, estilo console de telemetria.">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -59,9 +59,18 @@
     <ul class="log" id="s-log"></ul>
   </section>
 
-  <section id="q-graf" aria-label="Gráficos">
-    <div class="gr"><h2>Erro lateral <b id="g-err">—</b></h2><canvas id="g1"></canvas></div>
-    <div class="gr"><h2>Velocidade <b id="g-vel">—</b></h2><canvas id="g2"></canvas></div>
+  <section id="q-sis" aria-label="Sistema">
+    <div class="tit"><h2><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Sistema</h2><span class="sub" id="sis-ver">—</span></div>
+    <div class="cards" id="sis-cards"></div>
+    <div class="sis2">
+      <div class="bloco"><h3>Threads <small>CPU nos últimos 1 s</small></h3>
+        <table id="sis-tar"><thead><tr><th>Thread</th><th>Núcleo</th><th class="cpu">CPU</th><th>Pilha livre</th></tr></thead><tbody></tbody></table></div>
+      <div class="bloco"><h3>Conexão</h3><dl id="sis-con"></dl></div>
+    </div>
+    <div class="apar"><span class="rot">Carro no mini mapa</span>
+      <div class="cores" id="ap-cores" role="radiogroup" aria-label="Cor do carro"></div>
+      <div class="seg2 mod" id="ap-mod" role="radiogroup" aria-label="Modelo do carro"><button data-m="padrao" role="radio">Padrão</button><button data-m="esportivo" role="radio">Esportivo</button><button data-m="aberto" role="radio">Chassi aberto</button></div>
+    </div>
   </section>
 
   <section id="q-aj" aria-label="Ajustes">

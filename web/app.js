@@ -10,7 +10,7 @@
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const COR = { E: css('--E'), C: css('--C'), D: css('--D'), ink: css('--ink'), mu: css('--mu'), ln: css('--ln'), ok: css('--ok'), red: css('--red'), acc: css('--acc'), g2: css('--g2') };
 
-  const st = { cfg: null, det: null, tel: null, cam: false, linhas: false, caminho: false, mapa: true, mapaEsc: 1, mm: null, hudEsc: 1, hudMin: false, cima: false, img: {}, hist: [], histV: [], log: [] };
+  const st = { cfg: null, det: null, tel: null, cam: false, linhas: false, caminho: false, mapa: true, mapaEsc: 1, mm: null, hudEsc: 1, hudMin: false, cima: false, img: {}, log: [], sis: null, cpuHist: [[], []] };
 
   // ---------- geometria: chão (cm) -> pixel da câmera (com distorção da lente) ----------
   function projetar(x, y) {
@@ -31,19 +31,21 @@
   // ---------- recebendo dados ----------
   fonte.aoEstado = (txt, ok) => { const c = $('con'); c.className = 'chip ' + (ok ? 'ok' : 'bad'); c.querySelector('b').textContent = txt; };
   fonte.aoReceber = m => {
-    if (m.t === 'cfg') { st.cfg = m; pedeImagem(); }
-    else if (m.t === 'params') montaAjustes(m);
-    else if (m.t === 'par_ok') { const it = aj.itens[m.k]; if (it) { it.v = m.v; mostraValor(it); marcas(); } }
+    rede.bytes += JSON.stringify(m).length;   // para mostrar quanto o P4 está mandando (KB/s)
+    if (m.t === 'cfg') { st.cfg = m; Object.assign(m.carro, carroAj); pedeImagem(); }
+    else if (m.t === 'params') { montaAjustes(m); for (const g of m.grupos) for (const it of g.itens) aplicaCarro(it.k, it.v); }
+    else if (m.t === 'par_ok') { const it = aj.itens[m.k]; if (it) { it.v = m.v; mostraValor(it); marcas(); } aplicaCarro(m.k, m.v); }
     else if (m.t === 'gravado') gravado(m);
     else if (m.t === 'det') {
       st.det = m;
       if (st.cfg) Vista3D.atualiza(m, st.cfg);
-      if (m.err !== undefined) st.hist.push([m.ms / 1000, m.err]);
-      corta(st.hist, m.ms / 1000);
-    } else if (m.t === 'tel') { st.tel = m; st.histV.push([m.ms / 1000, m.vel]); corta(st.histV, m.ms / 1000); atualizaStatus(); }
+    } else if (m.t === 'tel') { st.tel = m; atualizaStatus(); }
+    else if (m.t === 'sis') sistema(m);
+    else if (m.t === 'pong') rede.ping = performance.now() - m.n;
     else if (m.t === 'log') { st.log.unshift(m); st.log.length = Math.min(st.log.length, 30); atualizaLog(); }
   };
   fonte.aoQuadro = async blob => {
+    rede.bytes += blob.size;
     const tipo = new Uint8Array(await blob.slice(0, 1).arrayBuffer())[0];
     try {
       const bmp = await createImageBitmap(blob.slice(1, blob.size, 'image/jpeg'));
@@ -51,8 +53,6 @@
       st.img[tipo] = bmp;
     } catch (e) { /* quadro corrompido: ignora */ }
   };
-  const JANELA = 20;
-  function corta(a, agora) { while (a.length && a[0][0] < agora - JANELA) a.shift(); }
 
   // ---------- status ----------
   const fmt = (v, d = 1, sinal) => v === undefined || v === null ? '—' : (sinal && v > 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
@@ -108,6 +108,7 @@
     motor: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
     bateria: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>',
     sensor: '<path d="M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1.5"/>',
+    carro: '<path d="M3 15l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6v3H3z"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/><path d="M5 13h14"/>',
     geral: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const icone = n => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ICONES.geral}</svg>`;
@@ -383,11 +384,6 @@
     }
     // mostradores redondos nos cantos do canvas
     if (st.tel) hud(W, Hh, r);
-    desenhaGrafico($('g1'), st.hist, { sim: true, min: 10, cor: COR.acc, un: ' cm', d: 1 });
-    desenhaGrafico($('g2'), st.histV, { de: 0, ate: 0.3, ticks: [0, 0.1, 0.2, 0.3], cor: COR.g2, un: ' m/s', d: 2 });
-    const ue = st.hist.at(-1), uv = st.histV.at(-1);
-    $('g-err').textContent = ue ? fmt(ue[1], 1, true) + ' cm' : '—';
-    $('g-vel').textContent = uv ? fmt(uv[1], 2) + ' m/s' : '—';
   }
   // ---------- mostradores (HUD) ----------
   // Anel que enche a partir do topo: para a direita (horário) e/ou para a esquerda (anti-horário).
@@ -455,43 +451,71 @@
     cv.style.touchAction = 'none';
   }
 
-  // ---------- gráficos (últimos 20 s) ----------
-  const mouse = {};
-  for (const id of ['g1', 'g2']) {
-    const c = $(id);
-    c.addEventListener('pointermove', e => { mouse[id] = e.offsetX; });
-    c.addEventListener('pointerleave', () => { delete mouse[id]; });
+  // ---------- Sistema (bottom-left): saúde do P4 ----------
+  // O P4 manda {"t":"sis"} 1 vez por segundo. A página mede sozinha o ping e quantos KB/s chegam.
+  const rede = { bytes: 0, taxa: null, ping: null };
+  setInterval(() => { rede.taxa = rede.bytes / 1024; rede.bytes = 0; if (st.sis) sistema(st.sis, true); }, 1000);
+  setInterval(() => fonte.enviar({ t: 'ping', n: performance.now() }), 2000);
+  // medidas do carro: parâmetros "carro.xxx" do Ajustes também valem para o desenho (mini mapa, caminho previsto)
+  const carroAj = {};
+  function aplicaCarro(k, v) {
+    if (!String(k).startsWith('carro.')) return;
+    carroAj[k.slice(6)] = +v;
+    if (st.cfg) Object.assign(st.cfg.carro, carroAj);
   }
-  function desenhaGrafico(c, dados, o) {
-    const r = ajustaTamanho(c), W = c.width, H = c.height, x = c.getContext('2d');
-    x.clearRect(0, 0, W, H);
-    if (!dados.length) return;
-    const agora = dados.at(-1)[0];
-    let lo = o.de, hi = o.ate;
-    if (o.sim) { const m = Math.max(o.min, ...dados.map(d => Math.abs(d[1]))); hi = Math.ceil(m / 5) * 5; lo = -hi; }
-    const esq = 44 * r, dir = 8 * r, cima = 6 * r, baixo = 18 * r;
-    const X = t => esq + (t - (agora - JANELA)) / JANELA * (W - esq - dir), Y = v => cima + (hi - v) / (hi - lo) * (H - cima - baixo);
-    x.font = `${12 * r}px system-ui`; x.fillStyle = COR.mu; x.strokeStyle = COR.ln; x.lineWidth = r;
-    const ticks = o.ticks || [lo, 0, hi];
-    x.textAlign = 'right'; x.textBaseline = 'middle';
-    for (const v of ticks) { x.beginPath(); x.moveTo(esq, Y(v)); x.lineTo(W - dir, Y(v)); x.stroke(); x.fillText(fmt(v, o.d > 1 ? 1 : 0), esq - 6 * r, Y(v)); }
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    for (const s of [-20, -10, 0]) x.fillText(s ? s + ' s' : 'agora', Math.min(W - 22 * r, Math.max(esq + 14 * r, X(agora + s))), H - 3 * r);
-    x.strokeStyle = o.cor; x.lineWidth = 2 * r; x.lineJoin = 'round'; x.beginPath();
-    dados.forEach(([t, v], i) => i ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v))); x.stroke();
-    const mx = mouse[c.id];
-    if (mx !== undefined) { // dica ao passar o mouse
-      const tm = agora - JANELA + (mx * r - esq) / (W - esq - dir) * JANELA;
-      let b = dados[0]; for (const d of dados) if (Math.abs(d[0] - tm) < Math.abs(b[0] - tm)) b = d;
-      const px = X(b[0]), py = Y(b[1]);
-      x.strokeStyle = COR.mu; x.lineWidth = r; x.beginPath(); x.moveTo(px, cima); x.lineTo(px, H - baixo); x.stroke();
-      x.fillStyle = o.cor; x.strokeStyle = '#14171c'; x.lineWidth = 2 * r; x.beginPath(); x.arc(px, py, 4.5 * r, 0, 7); x.fill(); x.stroke();
-      const txt = fmt(b[1], o.d, o.sim) + o.un + ' · ' + fmt(b[0] - agora, 1) + ' s';
-      x.font = `600 ${12 * r}px system-ui`; const tw = x.measureText(txt).width + 12 * r, bx = Math.min(W - tw - 2, Math.max(esq, px - tw / 2));
-      x.fillStyle = '#2a2f37'; x.fillRect(bx, cima, tw, 20 * r); x.fillStyle = COR.ink; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(txt, bx + 6 * r, cima + 10 * r);
-      x.textBaseline = 'alphabetic';
-    }
+  const kb = b => b >= 1048576 ? fmt(b / 1048576, 1) + ' MB' : Math.round(b / 1024) + ' KB';
+  const tempo = s => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+  const barra = (f, cls = '') => `<i class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, f * 100)).toFixed(1)}%"></i></i>`;
+  const nivel = (f, a, b) => f >= b ? 'crit' : f >= a ? 'warn' : '';
+  function linha(h) {   // mini gráfico dos últimos 60 s
+    if (h.length < 2) return '';
+    const n = 60, pts = h.map((v, i) => `${((i + n - h.length) / (n - 1) * 100).toFixed(1)},${(30 - v / 100 * 28).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 100 31" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`;
   }
+  function sistema(m, soRede) {
+    st.sis = m;
+    if (!soRede) m.cpu.forEach((v, i) => { st.cpuHist[i].push(v); if (st.cpuHist[i].length > 60) st.cpuHist[i].shift(); });
+    $('sis-ver').textContent = `fw ${m.versao} · IDF ${m.idf} · ${m.mhz} MHz · ligado há ${tempo(m.uptime)}`;
+    const ru = 1 - m.ram.livre / m.ram.total, pu = 1 - m.psram.livre / m.psram.total;
+    const card = (k, val, extra, sub, cls = '', dica = '') => `<div class="card ${cls}" title="${esc(dica)}"><span class="ck">${k}</span><b>${val}</b>${extra}<small>${sub}</small></div>`;
+    $('sis-cards').innerHTML =
+      m.cpu.map((v, i) => card(`CPU núcleo ${i}`, Math.round(v) + '%', linha(st.cpuHist[i]), 'últimos 60 s', nivel(v / 100, 0.75, 0.9), 'Uso do núcleo no último segundo (100% − IDLE). ' + (i ? 'Núcleo 1: câmera, detecção, controle' : 'Núcleo 0: Wi-Fi, envio, JPEG'))).join('') +
+      card('RAM interna', Math.round(ru * 100) + '%', barra(ru, nivel(ru, 0.8, 0.92)), `${kb(m.ram.livre)} livres`, nivel(ru, 0.8, 0.92), `Total ${kb(m.ram.total)}. O menor valor livre desde que ligou: ${kb(m.ram.min)}`) +
+      card('PSRAM', Math.round(pu * 100) + '%', barra(pu, nivel(pu, 0.85, 0.95)), `${kb(m.psram.livre)} livres`, nivel(pu, 0.85, 0.95), `Memória externa de ${kb(m.psram.total)}: quadros da câmera e JPEG`) +
+      card('Temperatura', fmt(m.temp, 1) + ' °C', barra(m.temp / 100, nivel(m.temp / 100, 0.7, 0.85)), m.temp >= 85 ? 'quente demais!' : m.temp >= 70 ? 'esquentando' : 'normal', nivel(m.temp / 100, 0.7, 0.85), 'Sensor interno do chip');
+    const tar = [...m.tarefas].sort((a, b) => b.cpu - a.cpu), mx = Math.max(10, ...tar.map(t => t.cpu));
+    $('sis-tar').tBodies[0].innerHTML = tar.map(t => {
+      const pouca = t.pilha < 512;
+      return `<tr><td>${esc(t.nome)}</td><td class="nu">${t.core < 0 ? '—' : t.core}</td><td class="cpu">${barra(t.cpu / mx)}<span>${fmt(t.cpu, 1)}%</span></td><td class="nu ${pouca ? 'crit' : ''}" ${pouca ? 'title="Pilha quase cheia: aumente o tamanho dessa thread"' : ''}>${pouca ? '⚠ ' : ''}${t.pilha} B</td></tr>`;
+    }).join('');
+    const w = m.wifi, sinal = w.rssi >= -55 ? 4 : w.rssi >= -65 ? 3 : w.rssi >= -75 ? 2 : 1, t = st.tel || {};
+    const barras = `<span class="sinal s${sinal}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+    const item = (k, v, cls = '') => `<dt>${k}</dt><dd class="${cls}">${v}</dd>`;
+    $('sis-con').innerHTML =
+      item('Endereço', `${esc(w.ip)}`) +
+      item('Wi-Fi', `${esc(w.ssid)} · canal ${w.canal} · ${w.modo === 'ap' ? 'rede do carro' : 'rede da casa'}`) +
+      item('Sinal', `${barras}${w.rssi} dBm`) +
+      item('Ping', rede.ping === null ? '—' : Math.round(rede.ping) + ' ms', rede.ping > 100 ? 'warn' : '') +
+      item('Recebendo', rede.taxa === null ? '—' : fmt(rede.taxa, 1) + ' KB/s') +
+      item('Câmera', (t.fps ?? '—') + ' qps · detecção ' + fmt(t.det_ms, 1) + ' ms') +
+      item('Navegadores', w.clientes) +
+      item('Último reset', esc(m.reset), m.reset === 'brownout' ? 'crit' : '');
+  }
+  // aparência do carro no mini mapa (só visual: fica guardada neste navegador, o P4 não sabe)
+  const CORES = [['Vinho', '#8c1c3c'], ['Branco', '#e4e7ec'], ['Vermelho', '#d8333a'], ['Azul', '#2f7dd1'], ['Amarelo', '#f2c230'], ['Verde', '#2bb673'], ['Preto', '#2a2d33']];
+  try { st.ap = { cor: '#e4e7ec', mod: 'padrao', ...JSON.parse(localStorage.getItem('painel-carro')) }; } catch (e) { st.ap = { cor: '#e4e7ec', mod: 'padrao' }; }
+  $('ap-cores').innerHTML = CORES.map(([n, c]) => `<button role="radio" data-c="${c}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join('') +
+    `<label class="outra" title="Outra cor"><input type="color" id="ap-cor" aria-label="Outra cor"></label>`;
+  function mostraAp() {
+    for (const b of $('ap-cores').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.c === st.ap.cor);
+    $('ap-cor').value = st.ap.cor; $('ap-cor').parentElement.classList.toggle('on', !CORES.some(c => c[1] === st.ap.cor));
+    for (const b of $('ap-mod').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.m === st.ap.mod);
+    try { localStorage.setItem('painel-carro', JSON.stringify(st.ap)); } catch (e) {}
+  }
+  $('ap-cores').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { st.ap.cor = b.dataset.c; mostraAp(); } });
+  $('ap-cor').addEventListener('input', ev => { st.ap.cor = ev.target.value; mostraAp(); });
+  $('ap-mod').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { st.ap.mod = b.dataset.m; mostraAp(); } });
+  mostraAp();
 
   fonte.iniciar();
   requestAnimationFrame(desenha);

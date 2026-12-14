@@ -138,6 +138,20 @@
   const avalia = (p, y) => p[0] * y * y + p[1] * y + p[2];
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return u - 3; };
 
+  // threads que o firmware deve ter (nome, núcleo -1 = qualquer um, prioridade, % de CPU típico, pilha livre em bytes)
+  const TAREFAS = [
+    { nome: 'camera_isp', core: 1, prio: 20, cpu: 9, pilha: 2100 },
+    { nome: 'deteccao', core: 1, prio: 19, cpu: 14, pilha: 1650 },
+    { nome: 'controle', core: 1, prio: 21, cpu: 3, pilha: 2400 },
+    { nome: 'motores', core: 1, prio: 22, cpu: 1.5, pilha: 1900 },
+    { nome: 'jpeg', core: 0, prio: 8, cpu: 5, pilha: 3100 },
+    { nome: 'ws_envio', core: 0, prio: 9, cpu: 5, pilha: 2800 },
+    { nome: 'httpd', core: 0, prio: 5, cpu: 1.2, pilha: 3300 },
+    { nome: 'wifi_hosted', core: 0, prio: 23, cpu: 6, pilha: 2200 },
+    { nome: 'telemetria', core: -1, prio: 6, cpu: 0.8, pilha: 1500 },
+    { nome: 'nvs_log', core: -1, prio: 3, cpu: 0.2, pilha: 380 },
+  ];
+
   // ---------------- o "P4" de mentira ----------------
   class FonteSimulada {
     constructor() {
@@ -161,12 +175,25 @@
           { k: 'sat_max', nome: 'Saturação máx.', desc: 'ignora cores (o verde)', tipo: 'numero', min: 0, max: 255, passo: 1, v: 80 },
           { k: 'media_trac', nome: 'Média do tracejado', desc: 'decide C pela média de vários quadros', tipo: 'marcar', v: true },
         ] },
+        // Medidas do carro de verdade. Chaves "carro.xxx" também atualizam o desenho do carro no mini mapa.
+        // min/max = limites da regra FIRA (bitola 130-350 mm, entre eixos 160-500 mm, L 400, C 600, A 450 mm).
+        { nome: 'Carro físico', icone: 'carro', itens: [
+          { k: 'carro.entre_eixos', nome: 'Entre eixos', desc: 'do eixo traseiro ao dianteiro', tipo: 'numero', min: 16, max: 50, passo: 0.5, un: 'cm', v: ENTRE_EIXOS },
+          { k: 'carro.bitola', nome: 'Bitola', desc: 'centro a centro das rodas', tipo: 'numero', min: 13, max: 35, passo: 0.5, un: 'cm', v: 15 },
+          { k: 'carro.roda', nome: 'Roda', desc: 'diâmetro (velocidade e odometria)', tipo: 'numero', min: 40, max: 120, passo: 1, un: 'mm', v: 65 },
+          { k: 'carro.largura', nome: 'Largura total', desc: 'máx. 40 cm na regra', tipo: 'numero', min: 10, max: 40, passo: 0.5, un: 'cm', v: 18 },
+          { k: 'carro.comprimento', nome: 'Comprimento total', desc: 'máx. 60 cm na regra', tipo: 'numero', min: 15, max: 60, passo: 0.5, un: 'cm', v: 28 },
+          { k: 'carro.altura', nome: 'Altura total', desc: 'máx. 45 cm na regra', tipo: 'numero', min: 5, max: 45, passo: 0.5, un: 'cm', v: 14 },
+          { k: 'carro.cam_altura', nome: 'Altura da câmera', desc: 'da lente até o chão', tipo: 'numero', min: 5, max: 45, passo: 0.5, un: 'cm', v: 25 },
+          { k: 'carro.cam_incl', nome: 'Inclinação da câmera', desc: 'para baixo, a partir da horizontal', tipo: 'numero', min: 0, max: 60, passo: 1, un: '°', v: 25 },
+          { k: 'carro.cam_frente', nome: 'Posição da câmera', desc: 'à frente do eixo traseiro', tipo: 'numero', min: 0, max: 50, passo: 0.5, un: 'cm', v: CAM_X },
+        ] },
       ];
       let nvs = {}; try { nvs = JSON.parse(localStorage.getItem('sim-nvs')) || {}; } catch (e) {}
       this.par = {};
       for (const g of this.grupos) for (const it of g.itens) { if (it.k in nvs) it.v = nvs[it.k]; it.gravado = it.v; this.par[it.k] = it.v; }
       this.img = 'foto'; this.modo = 'auto'; this.man = { vel: 0, dir: 0, t: 0 };
-      this.estado = 'rodando'; this.bat = +new URLSearchParams(location.search).get('bat') || 11.9; // ?bat=10.3 testa o aviso de bateria baixa this.voltas = 0;
+      this.estado = 'rodando'; this.bat = +new URLSearchParams(location.search).get('bat') || 11.9; this.voltas = 0; // ?bat=10.3 testa o aviso de bateria baixa
       this.n = 0; this.t0 = performance.now();
       this.reinicia(0.6);
     }
@@ -179,7 +206,7 @@
       this.aoEstado('Conectado', true);
       this.aoReceber({
         t: 'cfg', v: 1, img: [IMG_W, IMG_H], K, dist: DIST, H, bird: BIRD,
-        carro: { cam_frente: CAM_X, entre_eixos: ENTRE_EIXOS, bitola: 15, largura: 18, servo_max: 30, vmax: 0.26, rpm_max: 76 },
+        carro: { cam_frente: CAM_X, entre_eixos: ENTRE_EIXOS, bitola: 15, largura: 18, comprimento: 28, altura: 14, roda: 65, cam_altura: 25, cam_incl: 25, servo_max: 30, vmax: 0.26, rpm_max: 76 },
         faixa: 57,
       });
       this.aoReceber({ t: 'params', grupos: this.grupos });
@@ -189,12 +216,14 @@
       let ult = performance.now();
       setInterval(() => { const ag = performance.now(); let dt = (ag - ult) / 1000; ult = ag; dt = Math.min(dt, 0.1); for (let i = 0; i < 4; i++) this.passo(dt / 4); this.detecta(); }, 33);
       setInterval(() => this.telemetria(), 100);
+      this.tarefas = TAREFAS.map(t => ({ ...t })); setInterval(() => this.sistema(), 1000); this.sistema();
       setInterval(() => this.quadro(), 100);
     }
     log(nivel, txt) { this.aoReceber({ t: 'log', ms: Math.round(performance.now() - this.t0), nivel, txt }); }
 
     enviar(m) { // comandos que a página manda para o P4
-      if (m.t === 'img') this.img = m.v; // foto | filtro
+      if (m.t === 'ping') setTimeout(() => this.aoReceber({ t: 'pong', n: m.n }), 6 + Math.random() * 14); // devolve na hora
+      else if (m.t === 'img') this.img = m.v; // foto | filtro
       else if (m.t === 'modo') { this.modo = m.v === 'manual' ? 'manual' : 'auto'; this.log('info', this.modo === 'manual' ? 'Modo manual.' : 'Modo automático.'); }
       else if (m.t === 'man') this.man = { vel: Math.max(-0.5, Math.min(1, +m.vel || 0)), dir: Math.max(-30, Math.min(30, +m.dir || 0)), t: performance.now() };
       else if (m.t === 'par' && m.k in this.par) {
@@ -309,6 +338,31 @@
         bat: +(this.bat + gauss() * 0.01 - (this.estado === 'rodando' ? 0.08 : 0)).toFixed(2),
         fps: 30, det_ms: +(3.6 + Math.random() * 1.2).toFixed(1), voltas: this.voltas,
         volta_s: this.ultVolta ? +this.ultVolta.toFixed(1) : null, temp: +(48 + Math.random()).toFixed(1),
+      });
+    }
+
+    // "sis": saúde do P4, 1 vez por segundo (no firmware: vTaskGetRunTimeStats, heap_caps_get_info, temperature_sensor, esp_wifi_sta_get_ap_info)
+    sistema() {
+      const cam = this.img === 'foto', rod = this.estado === 'rodando', rnd = (a, b) => a + Math.random() * (b - a);
+      for (const t of this.tarefas) {
+        let alvo = t.cpu;
+        if (t.nome === 'jpeg') alvo = cam ? 14 : 4;          // a foto colorida custa mais que a máscara
+        if (t.nome === 'ws_envio') alvo = cam ? 9 : 4;
+        if (t.nome === 'controle' || t.nome === 'motores') alvo = rod ? t.cpu : t.cpu * 0.3;
+        t.agora = Math.max(0.1, alvo * rnd(0.85, 1.15));
+        t.pilhaAgora = Math.round(t.pilha * rnd(0.97, 1));
+      }
+      const uso = n => Math.min(100, this.tarefas.filter(t => t.core === n || (t.core < 0 && n === 0)).reduce((a, t) => a + t.agora, 0));
+      const ramTotal = 524288, ramLivre = Math.round(ramTotal * (cam ? 0.31 : 0.36) * rnd(0.98, 1.02));
+      this.ramMin = Math.min(this.ramMin || 1e9, ramLivre);
+      this.aoReceber({
+        t: 'sis', versao: '0.1.0', idf: '5.4', compilado: '2026-12-13 20:10', reset: 'ligou', placa: 'FireBeetle 2 ESP32-P4',
+        uptime: Math.round((performance.now() - this.t0) / 1000), mhz: 360,
+        cpu: [+uso(0).toFixed(1), +uso(1).toFixed(1)], temp: +rnd(47.5, 49.5).toFixed(1),
+        ram: { livre: ramLivre, total: ramTotal, min: this.ramMin },
+        psram: { livre: Math.round(33554432 * (cam ? 0.58 : 0.66)), total: 33554432 },
+        wifi: { modo: 'ap', ssid: 'carro-p4', canal: 6, rssi: Math.round(rnd(-58, -49)), clientes: 1, ip: '192.168.4.1' },
+        tarefas: this.tarefas.map(t => ({ nome: t.nome, core: t.core, prio: t.prio, cpu: +t.agora.toFixed(1), pilha: t.pilhaAgora })),
       });
     }
 

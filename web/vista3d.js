@@ -69,17 +69,38 @@
     }
     return [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]].map(ix => ({ v: ix.map(i => v[i]), cor }));
   }
-  function modelo(cfg, dir) {
+  // O carro é montado com as medidas de cfg.carro (que o Ajustes "Carro físico" atualiza) e a aparência escolhida na página.
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  function modelo(cfg, dir, ap = {}) {
     const c = cfg.carro, L = c.entre_eixos, t = c.bitola / 2, w = c.largura / 2, giro = -dir * Math.PI / 180;
-    const PNEU = [42, 44, 48], BRANCO = [228, 231, 236], CINZA = [150, 156, 166];
-    const roda = (f, l, g) => caixa(f - 3.3, f + 3.3, l - 1.3, l + 1.3, 0, 6.6, PNEU, g && [f, l, g]);
-    return [
-      ...roda(0, t), ...roda(0, -t), ...roda(L, t, giro), ...roda(L, -t, giro),
-      ...caixa(-4, L + 6, -t + 1.5, t - 1.5, 3, 5, CINZA),
-      ...caixa(-3, L + 4, -w, w, 5, 11, BRANCO),
-      ...caixa(1, L - 4, -w + 2, w - 2, 11, 14, [200, 206, 215]),
-      ...caixa(-3.3, -3, w - 4, w - 1, 7.5, 9.5, [255, 40, 40]), ...caixa(-3.3, -3, -w + 1, -w + 4, 7.5, 9.5, [255, 40, 40]),
-    ];
+    const comp = c.comprimento || L + 8, alt = c.altura || 14, R = (c.roda || 65) / 20, lr = 1.3 + R * 0.25;
+    const f0 = L / 2 - comp / 2, f1 = L / 2 + comp / 2;           // carroceria centrada entre os eixos
+    const PNEU = [42, 44, 48], COR = rgb(ap.cor || '#e4e7ec'), ESC = COR.map(x => x * 0.78), CINZA = [150, 156, 166], LANT = [255, 40, 40];
+    const roda = (f, l, g) => caixa(f - R, f + R, l - lr, l + lr, 0, 2 * R, PNEU, g && [f, l, g]);
+    const rodas = [...roda(0, t), ...roda(0, -t), ...roda(L, t, giro), ...roda(L, -t, giro)];
+    const z0 = Math.min(R, alt * 0.25), lant = (z) => [...caixa(f0 - 0.3, f0, w - 4, w - 1, z, z + 2, LANT), ...caixa(f0 - 0.3, f0, -w + 1, -w + 4, z, z + 2, LANT)];
+    if (ap.mod === 'esportivo') {     // baixo, bico fino e aerofólio
+      const h = Math.max(4, alt * 0.55);
+      return [...rodas,
+        ...caixa(f0 + 2, f1, -w * 0.45, w * 0.45, z0, z0 + h * 0.6, COR),
+        ...caixa(f0 + 2, L + 2, -w + 1, w - 1, z0, z0 + h * 0.75, COR),
+        ...caixa(L * 0.25, L * 0.7, -w * 0.4, w * 0.4, z0 + h * 0.75, z0 + h, ESC),
+        ...caixa(f0, f0 + 3, -w, w, z0 + h * 1.05, z0 + h * 1.25, ESC), ...caixa(f0 + 1, f0 + 2, -w * 0.5, w * 0.5, z0 + h * 0.6, z0 + h * 1.05, CINZA),
+        ...caixa(f1 - 2, f1, -w, w, z0, z0 + 1.2, ESC),
+        ...lant(z0 + h * 0.3)];
+    }
+    if (ap.mod === 'aberto') {        // placa de chassi com bateria e placa eletrônica à mostra
+      return [...rodas,
+        ...caixa(f0, f1, -w, w, z0, z0 + 1.2, COR),
+        ...caixa(L * 0.15, L * 0.75, -w * 0.55, w * 0.55, z0 + 1.2, z0 + 1.2 + Math.max(3, alt * 0.3), [60, 64, 70]),
+        ...caixa(L * 0.8, f1 - 1, -w * 0.5, w * 0.5, z0 + 1.2, z0 + 2, [40, 120, 70]),
+        ...lant(z0 + 0.2)];
+    }
+    return [...rodas,                 // padrão: carroceria de caixa
+      ...caixa(f0, f1, -t + 1.5, t - 1.5, z0 * 0.6, z0, CINZA),
+      ...caixa(f0, f1, -w, w, z0, z0 + (alt - z0) * 0.65, COR),
+      ...caixa(f0 + comp * 0.15, f1 - comp * 0.3, -w + 2, w - 2, z0 + (alt - z0) * 0.65, alt, ESC),
+      ...lant(z0 + (alt - z0) * 0.3)];
   }
   const LUZ = norm([-0.35, 0.45, 0.85]);
 
@@ -126,7 +147,7 @@
     if (det.rota && det.rota.length > 1) corredor(g, P, det, cfg, r);
     // carro
     const faces = [];
-    for (const fc of modelo(cfg, st.tel ? st.tel.dir : 0)) {
+    for (const fc of modelo(cfg, st.tel ? st.tel.dir : 0, st.ap)) {
       const v = fc.v, n = norm(cross(sub(v[1], v[0]), sub(v[2], v[0]))), ctr = v.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4, a[2] + p[2] / 4], [0, 0, 0]);
       if (dot(n, sub(CAM, ctr)) <= 0) continue;
       const pr = v.map(P); if (pr.some(p => !p)) continue;

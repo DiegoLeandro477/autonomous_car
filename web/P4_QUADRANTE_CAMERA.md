@@ -14,7 +14,7 @@ Arquivos da página: `index.html`, `estilo.css`, `app.js`, `vista3d.js`, `fonte-
 | Quem faz | O quê |
 |---|---|
 | **P4** | captura, limiar (filtro), detecção E/C/D, ajuste das curvas, alvo, rota, controle do servo, odometria, JPEG |
-| **Navegador** | desenhar linhas por cima da imagem (aplicando a distorção da lente), mini mapa 3D, rastro das linhas que já passaram, aviso laranja de roda em cima da linha, gráficos |
+| **Navegador** | desenhar linhas por cima da imagem (aplicando a distorção da lente), mini mapa 3D, rastro das linhas que já passaram, aviso laranja de roda em cima da linha |
 
 O P4 manda **números** (~300 bytes por quadro, 30×/s) e, só quando pedido, uma **imagem JPEG** (~10×/s).
 Nunca gastar CPU do P4 com coisas visuais.

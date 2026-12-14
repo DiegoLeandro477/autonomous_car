@@ -40,11 +40,22 @@ A página monta o quadrante de ajustes **só com o que vier aqui**. Para criar u
     {"k":"sat_max","nome":"Saturação máx.","desc":"ignora cores","tipo":"numero","min":0,"max":255,"passo":1,"v":80,"gravado":80},
     {"k":"media_trac","nome":"Média do tracejado","desc":"decide C por vários quadros","tipo":"marcar","v":true,"gravado":true}]}]}
 ```
-- `icone` do grupo (opcional): `velocidade`, `direcao`, `visao`, `motor`, `bateria`, `sensor` ou `geral` (padrão). Os desenhos ficam na página.
+- `icone` do grupo (opcional): `velocidade`, `direcao`, `visao`, `motor`, `bateria`, `sensor`, `carro` ou `geral` (padrão). Os desenhos ficam na página.
 - `tipo`: `slider` ou `numero` (os dois viram a bolinha que enche: arrastar pra cima = máximo, pra baixo = mínimo, Shift = meio passo), `selecao` (lista, com `opcoes`), `marcar` (caixinha, valor true/false).
 - `min`, `max`, `passo`, `un` (unidade, opcional) valem para `slider` e `numero`. `desc` é bem curta (uma linha).
 - `v` = valor **em uso agora** (RAM). `gravado` = valor guardado na **NVS** (o que volta depois de reiniciar).
   Se forem diferentes, a página mostra a bolinha amarela.
+- **Carro físico:** um item com chave `carro.<campo>` (ex.: `carro.entre_eixos`, `carro.largura`) também
+  substitui `cfg.carro.<campo>` na página, então o mini mapa e o caminho previsto passam a usar a medida nova.
+  Campos que a página entende: `entre_eixos`, `bitola`, `largura`, `comprimento`, `altura` (cm), `roda` (diâmetro, mm),
+  `cam_frente`, `cam_altura` (cm), `cam_incl` (°). Exemplo de grupo:
+  ```json
+  {"nome":"Carro físico","icone":"carro","itens":[
+    {"k":"carro.entre_eixos","nome":"Entre eixos","desc":"do eixo traseiro ao dianteiro","tipo":"numero","min":16,"max":50,"passo":0.5,"un":"cm","v":20,"gravado":20},
+    {"k":"carro.roda","nome":"Roda","desc":"diâmetro","tipo":"numero","min":40,"max":120,"passo":1,"un":"mm","v":65,"gravado":65}]}
+  ```
+  min/max sugeridos = limites da regra FIRA. O firmware usa esses valores nas contas (pure pursuit, odometria,
+  velocidade). Se mudar `cam_altura`/`cam_incl`/`cam_frente`, o P4 precisa recalcular a homografia e mandar um `cfg` novo.
 
 ### `par_ok`: resposta a cada `par` recebido
 `{"t":"par_ok","k":"kp","v":1.2}`: o valor que o P4 **realmente aplicou** (já limitado entre min e max).
@@ -81,6 +92,31 @@ A página monta o quadrante de ajustes **só com o que vier aqui**. Para criar u
 ```
 `est` = `rodando` | `parado` | `emergencia` (emergência é disparada pelo próprio P4, por exemplo bateria muito baixa). `vel` em m/s. `bat` em volts (3S). `temp` = °C do chip.
 
+### `sis`: saúde do P4 (1 por segundo, ~700 bytes), mostrada no quadrante "Sistema"
+```json
+{"t":"sis","versao":"0.1.0","idf":"5.4","compilado":"2026-12-13 20:10","reset":"ligou","placa":"FireBeetle 2 ESP32-P4",
+ "uptime":754,"mhz":360,"cpu":[17.2,30.4],"temp":48.1,
+ "ram":{"livre":189440,"total":524288,"min":171008},
+ "psram":{"livre":22145024,"total":33554432},
+ "wifi":{"modo":"ap","ssid":"carro-p4","canal":6,"rssi":-52,"clientes":1,"ip":"192.168.4.1"},
+ "tarefas":[{"nome":"deteccao","core":1,"prio":19,"cpu":13.3,"pilha":1649}]}
+```
+- `cpu` = % de uso de cada núcleo no último segundo (100 − IDLE). `tarefas[].cpu` = % de um núcleo,
+  `core` = 0, 1 ou -1 (sem núcleo fixo), `pilha` = menor pilha livre em bytes (`uxTaskGetStackHighWaterMark`).
+  No firmware: `uxTaskGetSystemState` com `configGENERATE_RUN_TIME_STATS` ligado; diferença entre duas leituras = último segundo.
+  Não mande as tarefas `IDLE0/IDLE1` na lista.
+- `ram` = heap interna (`heap_caps_get_info(MALLOC_CAP_INTERNAL)`), `min` = `heap_caps_get_minimum_free_size`. `psram` = `MALLOC_CAP_SPIRAM`.
+- `temp` = sensor interno (`temperature_sensor_get_celsius`). `reset` = `esp_reset_reason()` em texto:
+  `ligou`, `software`, `panic`, `watchdog`, `brownout` (queda de tensão: a página pinta de vermelho).
+- `wifi`: o P4 não tem rádio; na FireBeetle o Wi-Fi vem do ESP32-C6 via esp_hosted. `modo` = `ap` (rede do carro) ou `sta` (rede da casa).
+- Pilha livre abaixo de 512 B aparece em vermelho com ⚠ na página.
+
+### `pong`: resposta ao `ping`
+```json
+{"t":"pong","n":12345.6}
+```
+Devolve o mesmo `n` na hora. A página mede o tempo de ida e volta (ping) e, sozinha, quantos KB/s está recebendo.
+
 ### `log`: avisos
 ```json
 {"t":"log","ms":41300,"nivel":"aviso","txt":"Saiu da faixa."}
@@ -100,6 +136,7 @@ O pedido `img` da página escolhe o conteúdo: `foto` = foto da câmera; `filtro
 {"t":"cmd","c":"iniciar"}         // iniciar | parar (corta os motores na hora)
 {"t":"modo","v":"manual"}         // auto | manual
 {"t":"man","vel":0.4,"dir":-12}   // só no modo manual, 20 por segundo
+{"t":"ping","n":12345.6}          // a cada 2 s; responda {"t":"pong","n":<o mesmo n>}
 ```
 
 ### Modo manual (só para testes; proibido na prova)
