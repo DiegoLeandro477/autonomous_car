@@ -99,7 +99,7 @@
     const el = $('s-log'), noFim = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
     el.innerHTML = `<li class="sis">Last login: ${esc(inicio)} on ttys000</li>` +
       st.log.map(m => `<li class="${esc(m.nivel)}"><time>[${hora(m.ms)}]</time> <b>${esc(TAG[m.nivel] || m.nivel)}</b> ${esc(m.txt)}</li>`).join('') +
-      `<li class="pr">p4@p4 ~ % <i class="cursor"></i></li>`;
+      `<li class="pr">p4@carro ~ % <i class="cursor"></i></li>`;
     if (noFim) el.scrollTop = el.scrollHeight;
   }
   atualizaLog();
