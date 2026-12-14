@@ -79,6 +79,7 @@
     const roda = (f, l, g) => caixa(f - R, f + R, l - lr, l + lr, 0, 2 * R, PNEU, g && [f, l, g]);
     const rodas = [...roda(0, t), ...roda(0, -t), ...roda(L, t, giro), ...roda(L, -t, giro)];
     const z0 = Math.min(R, alt * 0.25), lant = (z) => [...caixa(f0 - 0.3, f0, w - 4, w - 1, z, z + 2, LANT), ...caixa(f0 - 0.3, f0, -w + 1, -w + 4, z, z + 2, LANT)];
+    if (ap.mod === 'importado' && importado) return importadoNoCarro(c, COR);
     if (ap.mod === 'esportivo') {     // baixo, bico fino e aerofólio
       const h = Math.max(4, alt * 0.55);
       return [...rodas,
@@ -146,17 +147,125 @@
     // rota planejada (corredor da largura do carro). Laranja onde uma roda passaria em cima de uma linha.
     if (det.rota && det.rota.length > 1) corredor(g, P, det, cfg, r);
     // carro
+    pintaFaces(g, P, CAM, modelo(cfg, st.tel ? st.tel.dir : 0, st.ap));
+  }
+
+  // desenha faces (3 ou 4 cantos) da mais longe para a mais perto, com luz simples
+  function pintaFaces(g, P, olho, lista) {
     const faces = [];
-    for (const fc of modelo(cfg, st.tel ? st.tel.dir : 0, st.ap)) {
-      const v = fc.v, n = norm(cross(sub(v[1], v[0]), sub(v[2], v[0]))), ctr = v.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4, a[2] + p[2] / 4], [0, 0, 0]);
-      if (dot(n, sub(CAM, ctr)) <= 0) continue;
+    for (const fc of lista) {
+      const v = fc.v, k = v.length, n = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
+      const ctr = v.reduce((a, p) => [a[0] + p[0] / k, a[1] + p[1] / k, a[2] + p[2] / k], [0, 0, 0]);
+      if (!isFinite(n[0]) || dot(n, sub(olho, ctr)) <= 0) continue;
       const pr = v.map(P); if (pr.some(p => !p)) continue;
-      const sh = 0.5 + 0.5 * Math.max(0, dot(n, LUZ));
-      faces.push({ pr, d: Math.hypot(...sub(ctr, CAM)), cor: `rgb(${fc.cor.map(x => Math.round(x * sh)).join(',')})` });
+      const sh = 0.45 + 0.55 * Math.max(0, dot(n, LUZ));
+      faces.push({ pr, d: Math.hypot(...sub(ctr, olho)), cor: `rgb(${fc.cor.map(x => Math.round(x * sh)).join(',')})` });
     }
     faces.sort((a, b) => b.d - a.d);
-    for (const f of faces) { g.fillStyle = f.cor; g.beginPath(); f.pr.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+    for (const f of faces) {
+      g.fillStyle = f.cor; g.strokeStyle = f.cor; g.lineWidth = 0.6; g.beginPath();
+      f.pr.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke();
+    }
   }
+
+  // ---------- prévia girável (janela "Carro") ----------
+  // yaw/pitch em graus, dist em cm. O carro fica parado no centro, a câmera gira em volta.
+  function previa(g, W, H, r, st, yaw, pitch, dist) {
+    const cfg = st.cfg; g.fillStyle = '#121418'; g.fillRect(0, 0, W, H);
+    if (!cfg) return;
+    const c = cfg.carro, alvo = [c.entre_eixos / 2, 0, (c.altura || 14) * 0.35];
+    const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
+    const olho = [alvo[0] - Math.cos(a) * Math.cos(b) * dist, alvo[1] - Math.sin(a) * Math.cos(b) * dist, alvo[2] + Math.sin(b) * dist];
+    const fw = norm(sub(alvo, olho)), rt = norm(cross(fw, [0, 0, 1])), up = cross(rt, fw), foc = H / (2 * Math.tan(22 * Math.PI / 180));
+    const P = p => { const d = sub(p, olho), z = dot(d, fw); return z < 1 ? null : [W / 2 + foc * dot(d, rt) / z, H * 0.55 - foc * dot(d, up) / z]; };
+    // chão: grade redonda que some nas bordas
+    for (let k = -60; k <= 60; k += 10) for (const eixo of [0, 1]) {
+      g.strokeStyle = k === 0 ? '#3a3f48' : '#23272e'; g.lineWidth = r; g.beginPath(); let ab = false;
+      for (let t = -60; t <= 60; t += 6) {
+        if (Math.hypot(k, t) > 62) { ab = false; continue; }
+        const q = P(eixo ? [alvo[0] + k, t, 0] : [alvo[0] + t, k, 0]); if (!q) { ab = false; continue; }
+        ab ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); ab = true;
+      }
+      g.stroke();
+    }
+    pintaFaces(g, P, olho, modelo(cfg, 0, st.ap));
+  }
+
+  // ---------- modelo 3D importado (.obj ou .stl) ----------
+  // Guardamos só triângulos. Modelos grandes são simplificados (junta vértices próximos) até ~3000 triângulos,
+  // senão o mini mapa fica pesado. Depois o modelo é escalado para caber nas medidas do Carro físico.
+  let importado = null;    // { tris: [[x,y,z]x3...], nome, n, giro: {z, x} }
+  function lerOBJ(txt) {
+    const v = [], t = [];
+    for (const ln of txt.split('\n')) {
+      const p = ln.trim().split(/\s+/);
+      if (p[0] === 'v') v.push([+p[1], -(+p[3]), +p[2]]);            // OBJ é "Y pra cima": vira Z pra cima
+      else if (p[0] === 'f') {
+        const ix = p.slice(1).map(q => { const i = parseInt(q, 10); return i < 0 ? v.length + i : i - 1; });
+        for (let i = 1; i < ix.length - 1; i++) t.push([ix[0], ix[i], ix[i + 1]]);
+      }
+    }
+    return t.filter(f => f.every(i => v[i])).map(f => f.map(i => v[i]));
+  }
+  function lerSTL(buf) {
+    const dv = new DataView(buf), n = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0;
+    if (n && 84 + n * 50 === buf.byteLength) {                         // STL binário
+      const t = [];
+      for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12, q = k => [dv.getFloat32(o + k * 12, true), dv.getFloat32(o + k * 12 + 4, true), dv.getFloat32(o + k * 12 + 8, true)]; t.push([q(0), q(1), q(2)]); }
+      return t;
+    }
+    const txt = new TextDecoder().decode(buf), vs = [...txt.matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].map(m => [+m[1], +m[2], +m[3]]), t = [];
+    for (let i = 0; i + 2 < vs.length; i += 3) t.push([vs[i], vs[i + 1], vs[i + 2]]);
+    return t;
+  }
+  function simplifica(tris, max = 3000) {
+    if (tris.length <= max) return tris;
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const t of tris) for (const p of t) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    const tam = Math.max(...hi.map((h, k) => h - lo[k]));
+    for (let div = 120; div >= 8; div = Math.floor(div * 0.8)) {        // grade cada vez mais grossa
+      const cel = tam / div, mapa = new Map(), soma = new Map();
+      const chave = p => p.map((x, k) => Math.floor((x - lo[k]) / cel)).join(',');
+      for (const t of tris) for (const p of t) { const c = chave(p), s = soma.get(c) || [0, 0, 0, 0]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; soma.set(c, s); }
+      for (const [c, s] of soma) mapa.set(c, [s[0] / s[3], s[1] / s[3], s[2] / s[3]]);
+      const vistos = new Set(), out = [];
+      for (const t of tris) {
+        const cs = t.map(chave); if (cs[0] === cs[1] || cs[1] === cs[2] || cs[0] === cs[2]) continue;
+        const id = [...cs].sort().join('|'); if (vistos.has(id)) continue; vistos.add(id);
+        out.push(cs.map(c => mapa.get(c)));
+      }
+      if (out.length <= max) return out;
+    }
+    return tris.filter((_, i) => i % Math.ceil(tris.length / max) === 0);
+  }
+  function importa(dados, nome) {
+    const tris = /\.stl$/i.test(nome) ? lerSTL(dados) : lerOBJ(typeof dados === 'string' ? dados : new TextDecoder().decode(dados));
+    if (!tris.length) throw new Error('Nenhum triângulo encontrado. Use .obj ou .stl.');
+    const orig = tris.length, s = simplifica(tris);
+    importado = { nome, n: s.length, orig, giro: { z: 0, x: 0 }, tris: s.map(t => t.map(p => p.map(x => +x.toFixed(3)))) };
+    guarda();
+    return importado;
+  }
+  function gira(eixo) { if (!importado) return; importado.giro[eixo] = (importado.giro[eixo] + 90) % 360; guarda(); }
+  function remove() { importado = null; try { localStorage.removeItem('painel-modelo'); } catch (e) {} }
+  function guarda() { try { localStorage.setItem('painel-modelo', JSON.stringify(importado)); } catch (e) { /* grande demais: só nesta sessão */ } }
+  try { importado = JSON.parse(localStorage.getItem('painel-modelo')); } catch (e) {}
+  let cache = null;    // modelo já girado/escalado para as medidas atuais
+  function importadoNoCarro(c, cor) {
+    const chave = [importado.n, importado.giro.z, importado.giro.x, c.entre_eixos, c.comprimento, c.largura, c.altura, cor.join()].join();
+    if (cache && cache.chave === chave) return cache.faces;
+    const rz = importado.giro.z * Math.PI / 180, rx = importado.giro.x * Math.PI / 180;
+    const rot = ([x, y, z]) => { let a = x * Math.cos(rz) - y * Math.sin(rz), b = x * Math.sin(rz) + y * Math.cos(rz); return [a, b * Math.cos(rx) - z * Math.sin(rx), b * Math.sin(rx) + z * Math.cos(rx)]; };
+    const tris = importado.tris.map(t => t.map(rot));
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const t of tris) for (const p of t) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    const comp = c.comprimento || c.entre_eixos + 8, sc = Math.min(comp / (hi[0] - lo[0] || 1), (c.largura || 18) / (hi[1] - lo[1] || 1), (c.altura || 14) / (hi[2] - lo[2] || 1));
+    const mx = (lo[0] + hi[0]) / 2, my = (lo[1] + hi[1]) / 2;
+    const faces = tris.map(t => ({ v: t.map(p => [c.entre_eixos / 2 + (p[0] - mx) * sc, (p[1] - my) * sc, (p[2] - lo[2]) * sc]), cor }));
+    cache = { chave, faces };
+    return faces;
+  }
+  const infoImportado = () => importado && { nome: importado.nome, n: importado.n, orig: importado.orig };
 
   function corredor(g, P, det, cfg, r) {
     const c = cfg.carro, cam = c.cam_frente, meio = c.largura / 2, roda = c.bitola / 2, PNEU = 1.3, TINTA = LARG / 2;
@@ -232,5 +341,5 @@
     fecha();
   }
 
-  window.Vista3D = { atualiza, desenha };
+  window.Vista3D = { atualiza, desenha, previa, importa, gira, remove, info: infoImportado };
 })();

@@ -42,7 +42,7 @@
       </div>
     </div>
     <div class="bts">
-      <button id="b-ini" class="go">Iniciar</button>
+      <button id="b-ini" class="go" title="Atalho: a barra de espaço para o carro">Iniciar</button>
     </div>
     <div id="man" hidden>
       <div class="ctl">
@@ -76,10 +76,7 @@
         <table id="sis-tar"><thead><tr><th>Thread</th><th>Núcleo</th><th class="cpu">CPU</th><th>Pilha livre</th></tr></thead><tbody></tbody></table></div>
       <div class="bloco"><h3>Conexão</h3><dl id="sis-con"></dl></div>
     </div>
-    <div class="apar"><span class="rot">Carro no mini mapa</span>
-      <div class="cores" id="ap-cores" role="radiogroup" aria-label="Cor do carro"></div>
-      <div class="seg2 mod" id="ap-mod" role="radiogroup" aria-label="Modelo do carro"><button data-m="padrao" role="radio">Padrão</button><button data-m="esportivo" role="radio">Esportivo</button><button data-m="aberto" role="radio">Chassi aberto</button></div>
-    </div>
+    <div class="apar"><button class="bt-carro" id="bt-carro"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6v3H3z"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/></svg>Carro no mini mapa <span id="ap-resumo"></span></button></div>
   </section>
 
   <section id="q-aj" aria-label="Ajustes">
@@ -87,7 +84,25 @@
     <div id="aj"></div>
   </section>
 </main>
-<div class="aviso" id="aviso-bat" role="alertdialog" aria-modal="true" aria-labelledby="ab-t" hidden>
+<div class="modal jan-carro" id="jan-carro" role="dialog" aria-modal="true" aria-labelledby="jc-t" hidden>
+  <div class="caixa">
+    <div class="jc-top"><h2 id="jc-t">Carro no mini mapa</h2><button class="x" id="jc-x" aria-label="Fechar">×</button></div>
+    <div class="jc-corpo">
+      <div class="jc-prev"><canvas id="jc-cv"></canvas><span class="dica">arraste para girar · roda do mouse aproxima</span></div>
+      <div class="jc-op">
+        <h3>Modelo</h3>
+        <div class="seg2 mod" id="ap-mod" role="radiogroup" aria-label="Modelo do carro"><button data-m="padrao" role="radio">Padrão</button><button data-m="esportivo" role="radio">Esportivo</button><button data-m="aberto" role="radio">Chassi aberto</button><button data-m="importado" role="radio" id="ap-imp-bt">Importado</button></div>
+        <h3>Cor</h3>
+        <div class="cores" id="ap-cores" role="radiogroup" aria-label="Cor do carro"></div>
+        <h3>Importar modelo 3D</h3>
+        <label class="imp"><input type="file" id="ap-arq" accept=".obj,.stl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Escolher arquivo .obj ou .stl</label>
+        <p class="imp-info" id="ap-info">Nenhum modelo importado. Ele é encaixado nas medidas do Carro físico.</p>
+        <div class="imp-bts" id="ap-imp-bts" hidden><button id="ap-gz">↻ Girar 90°</button><button id="ap-gx">⤾ Deitar 90°</button><button id="ap-rm" class="rm">Remover</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="aviso-bat" role="alertdialog" aria-modal="true" aria-labelledby="ab-t" hidden>
   <div class="caixa">
     <svg viewBox="0 0 28 14" width="64" height="32" aria-hidden="true"><rect x="1" y="1" width="23" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="25" y="4.5" width="2.2" height="5" rx="1" fill="currentColor"/><rect x="3" y="3" width="3.5" height="8" rx="1" fill="currentColor"/></svg>
     <h2 id="ab-t">Bateria baixa</h2>
