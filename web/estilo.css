@@ -369,3 +369,16 @@ button.chip.bat:focus-visible{outline:2px solid #d77a95;outline-offset:2px}
 .imp-bts[hidden]{display:none}
 .imp-bts button{min-height:30px;padding:4px 10px;font-size:12.5px;background:#22262d;border:1px solid #2f343d;border-radius:8px;width:auto}
 .imp-bts .rm{color:#ff8a8c!important}
+/* Sistema em telas menores: 5 cards sempre numa linha, nada se sobrepõe (o quadrante rola se faltar altura) */
+#q-sis{overflow:auto}
+#q-sis>*{flex:none}
+.cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.card{min-height:86px;padding:7px 8px 0}
+.card.lado{padding-bottom:7px}
+.card b{font-size:20px}
+.card .ck{font-size:10.5px;gap:4px}
+.card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .spark{width:calc(100% + 16px);margin:auto -8px 0;height:28px}
+.card .anel{width:34px;height:34px}
+#q-sis>.sis2{flex:1 0 150px}
+@media(max-width:700px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}

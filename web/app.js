@@ -485,7 +485,7 @@
   const guardaH = (k, v) => { hist[k].push(v); if (hist[k].length > 60) hist[k].shift(); };
   function area(h, lo, hi, id) {
     if (h.length < 2) return '<svg class="spark" aria-hidden="true"></svg>';
-    const n = 60, X = i => ((i + n - h.length) / (n - 1) * 100).toFixed(2), Y = v => (38 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 34).toFixed(2);
+    const n = Math.max(h.length, 15), X = i => ((i + n - h.length) / (n - 1) * 100).toFixed(2), Y = v => (38 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 34).toFixed(2);
     const l = h.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
     return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".45"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="${X(0)},40 ${l} 100,40" fill="url(#${id})"/><polyline points="${l}"/></svg>`;
   }
