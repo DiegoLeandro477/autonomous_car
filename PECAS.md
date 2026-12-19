@@ -24,7 +24,7 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 
 | Apelido | Peça | Qtd | Status | Custo total | Onde | Link |
 |---|---|---|---|---|---|---|
-| `P4` | ESP32-P4-MINI (ESP32-P4 + ESP32-C6), versão A-N16R32 com pinos soldados | 1 | ⚪ não comprado | ~R$ 132 | AliExpress | [link](https://pt.aliexpress.com/item/1005013029058385.html) |
+| `P4` | ESP32-P4-MINI (SpotPear), versão A-N16R32-M-Ext Kit (placa + expansão com ESP32-C6 e portas MIPI) | 1 | ⚪ não comprado | ~R$ 190 | AliExpress | [link](https://pt.aliexpress.com/item/1005013029058385.html) |
 | `P4` (1º pedido) | FireBeetle 2 ESP32-P4 (DFRobot) | 1 | 🔴 perdido | R$ 128,82 | AliExpress | [link](https://pt.aliexpress.com/item/1005009498278302.html) |
 | `cam` | Câmera OV5647 120° | 1 | 🟡 aguardando | R$ 16,43 | AliExpress | [link](https://pt.aliexpress.com/item/1005003386791483.html) |
 | `display` | Display TFT SPI ST7789V | 1 | 🟡 aguardando | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
@@ -37,10 +37,11 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | `buck` | Mini buck DC-DC 12-24V → 5V 3A (pacote com 10) | 10 | 🛒 no carrinho | R$ 32,84 | AliExpress | [link](https://pt.aliexpress.com/item/1005007369519036.html) |
 
 > **P4 perdido (dez/2026).** O 1º pedido da FireBeetle 2 não chegou por causa de endereço errado e o AliExpress negou o reembolso.
-> Ainda dá para tentar contestar a compra no cartão/banco. A placa nova é a ESP32-P4-MINI (mesmo chip ESP32-P4, Wi-Fi pelo ESP32-C6,
-> conector de câmera MIPI-CSI de 15 pinos, que serve no cabo da `cam`). O chip é o mesmo, então o código não muda,
-> mas **a pinagem é outra** (duas fileiras de 34 pinos): o mapa de pinos em [CONEXOES.md](CONEXOES.md) é da FireBeetle e precisa ser refeito quando a placa chegar.
-> Versões no anúncio (preço sem ICMS, ~25% a mais): A-N16R32 R$ 93,21 · A-N16R32 soldada R$ 106,43 · B-N32R32 soldada R$ 123,07 · B-N32R32 Ext Kit (com placa de expansão) R$ 162,80.
+> Ainda dá para tentar contestar a compra no cartão/banco. A substituta é a ESP32-P4-MINI da SpotPear (mesmo chip ESP32-P4, então o código não muda).
+> **Atenção:** a placa MINI sozinha não tem Wi-Fi nem os conectores de câmera e display. Eles ficam nas placas de expansão,
+> que só vêm nas versões **"-M-Ext Kit"** (com o hub USB, o ESP32-C6 de Wi-Fi e os conectores MIPI-CSI/DSI de 15 pinos, que servem no cabo da `cam`).
+> **A pinagem é outra** (duas fileiras de pinos): o mapa de pinos em [CONEXOES.md](CONEXOES.md) é da FireBeetle e precisa ser refeito quando a placa chegar.
+> Versões com Ext Kit (preço sem ICMS, ~25% a mais): A-N16R32-M-Ext Kit R$ 152,39 · B-N32R32-M-Ext Kit R$ 162,80. 16 MB de flash já sobram para o carro.
 > **Confira o endereço de entrega antes de pagar.**
 
 > **IMU fica para depois.** A primeira versão do carro usa só a câmera e os encoders dos motores.
@@ -56,10 +57,10 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 |---|---|
 | **Gasto até agora** (comprado) | **R$ 179,29** |
 | ↳ dos quais perdido (1º pedido do P4) | R$ 128,82 |
-| P4 novo, ainda não comprado (estimativa) | ~R$ 132 |
+| P4 novo, ainda não comprado (estimativa) | ~R$ 190 |
 | No carrinho AliExpress (servo, motores, buck) | R$ 261,20 |
 | No carrinho Mercado Livre (kit bateria, carregador) | R$ 126,69 |
-| **Total previsto** (inclui o P4 perdido e o novo) | **~R$ 699** |
+| **Total previsto** (inclui o P4 perdido e o novo) | **~R$ 757** |
 | Opcional, fora do total (IMU BNO085) | ~R$ 54 |
 
 ## Provavelmente vai precisar depois
