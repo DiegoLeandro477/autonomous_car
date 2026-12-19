@@ -17,16 +17,16 @@ O valor de cada peça é o **custo total pago** (produto + frete + impostos/impo
 | 🟢 testado | Montado e funcionando |
 
 Para atualizar, basta trocar o status na tabela e, quando comprar algo novo, colocar o valor pago e o link.
-Itens no carrinho já têm o valor com ICMS (no AliExpress o ICMS do pedido foi dividido entre os itens na proporção do preço; no Mercado Livre já com cupom; frete grátis nos dois).
+Itens no carrinho já têm o valor com impostos (no AliExpress o ICMS do pedido foi dividido entre os itens na proporção do preço; no Mercado Livre já com cupom; frete grátis nos dois).
 Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com frete e impostos) e devem ser trocados pelo valor real na compra.
 
 ## Peças
 
 | Apelido | Peça | Qtd | Status | Custo total | Onde | Link |
 |---|---|---|---|---|---|---|
-| `P4` | ESP32-P4-MINI (SpotPear), versão -M-Ext Kit, A-N16R32 ou B-N32R32 (placa + expansão com ESP32-C6 e portas MIPI) | 1 | ⚪ não comprado | ~R$ 190 | AliExpress | [link](https://pt.aliexpress.com/item/1005013029058385.html) |
+| `P4` | ESP32-P4-MINI (SpotPear), versão A-N16R32-M-Ext Kit (placa + expansão com ESP32-C6 e portas MIPI) | 1 | 🛒 no carrinho | R$ 188,26 | AliExpress | [link](https://pt.aliexpress.com/item/1005013029058385.html) |
 | `P4` (1º pedido) | FireBeetle 2 ESP32-P4 (DFRobot) | 1 | 🔴 perdido | R$ 128,82 | AliExpress | [link](https://pt.aliexpress.com/item/1005009498278302.html) |
-| `cam` | Câmera OV5647 120° (cabo flat de 15 pinos) | 1 | ⚪ não comprado | ~R$ 17 | AliExpress | |
+| `cam` | Câmera OV5647 120° (cabo flat de 15 pinos) | 1 | 🛒 no carrinho | R$ 29,60 | AliExpress | |
 | `cam` (1º pedido) | Câmera OV5647 120° | 1 | 🔴 perdido | R$ 16,43 | AliExpress | [link](https://pt.aliexpress.com/item/1005003386791483.html) |
 | `display` | Display TFT SPI ST7789V | 1 | 🟡 aguardando | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
 | `ponte h` | Ponte H ZK-5AD | 1 | 🟡 aguardando | R$ 13,64 | AliExpress | [link](https://pt.aliexpress.com/item/1005006308936405.html) |
@@ -59,10 +59,11 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 |---|---|
 | **Gasto até agora** (comprado) | **R$ 179,29** |
 | ↳ dos quais perdido (1º pedido do P4 e da cam) | R$ 145,25 |
-| Ainda não comprado (estimativa): P4 novo ~R$ 190, cam nova ~R$ 17, sd ~R$ 8 | ~R$ 215 |
+| Ainda não comprado (estimativa): sd | ~R$ 8 |
+| No carrinho AliExpress, 2º pedido (P4 novo, cam nova) | R$ 217,86 |
 | No carrinho AliExpress (servo, motores, buck) | R$ 261,20 |
 | No carrinho Mercado Livre (kit bateria, carregador) | R$ 126,69 |
-| **Total previsto** (inclui o que foi perdido e as reposições) | **~R$ 782** |
+| **Total previsto** (inclui o que foi perdido e as reposições) | **~R$ 793** |
 | Opcional, fora do total (IMU BNO085) | ~R$ 54 |
 
 ## Provavelmente vai precisar depois
