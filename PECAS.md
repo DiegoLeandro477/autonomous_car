@@ -28,7 +28,7 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | `P4` (1º pedido) | FireBeetle 2 ESP32-P4 (DFRobot) | 1 | 🔴 perdido | R$ 128,82 | AliExpress | [link](https://pt.aliexpress.com/item/1005009498278302.html) |
 | `cam` | Câmera OV5647 120° (cabo flat de 15 pinos) | 1 | 🛒 no carrinho | R$ 29,60 | AliExpress | |
 | `cam` (1º pedido) | Câmera OV5647 120° | 1 | 🔴 perdido | R$ 16,43 | AliExpress | [link](https://pt.aliexpress.com/item/1005003386791483.html) |
-| `display` | Display TFT SPI ST7789V | 1 | 🟡 aguardando | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
+| `display` | Display TFT SPI ST7789V | 1 | 🔵 chegou | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
 | `ponte h` | Ponte H ZK-5AD | 1 | 🟡 aguardando | R$ 13,64 | AliExpress | [link](https://pt.aliexpress.com/item/1005006308936405.html) |
 | `imu` | IMU BNO085 | 1 | ⚫ opcional | ~R$ 54 | AliExpress | |
 | `motores` | Motor JGB37-520 12V 76RPM com encoder Hall | 2 | 🛒 no carrinho | R$ 197,39 (2×98,69) | AliExpress | [link](https://pt.aliexpress.com/item/1005009741823069.html) |
@@ -54,6 +54,8 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 > Os dois motores ficam na tração traseira e o servo vira as rodas da frente.
 
 ## Custos
+
+> Compras pausadas até o início de 2027: os itens no carrinho ficam para o ano que vem.
 
 | | Valor |
 |---|---|
