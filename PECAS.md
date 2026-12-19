@@ -8,6 +8,7 @@ O valor de cada peça é o **custo total pago** (produto + frete + impostos/impo
 | Status | Significado |
 |---|---|
 | ⚪ não comprado | Ainda falta comprar |
+| 🔴 perdido | Pago, mas não chegou e não houve reembolso |
 | 🛒 no carrinho | Escolhido e no carrinho, ainda não pago |
 | ⚫ opcional | Fica para depois; não entra no total previsto |
 | 🟡 aguardando | Comprado, esperando chegar |
@@ -23,7 +24,8 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 
 | Apelido | Peça | Qtd | Status | Custo total | Onde | Link |
 |---|---|---|---|---|---|---|
-| `P4` | FireBeetle 2 ESP32-P4 (DFRobot) | 1 | 🟡 aguardando | R$ 128,82 | AliExpress | [link](https://pt.aliexpress.com/item/1005009498278302.html) |
+| `P4` | ESP32-P4-MINI (ESP32-P4 + ESP32-C6), versão A-N16R32 com pinos soldados | 1 | ⚪ não comprado | ~R$ 132 | AliExpress | [link](https://pt.aliexpress.com/item/1005013029058385.html) |
+| `P4` (1º pedido) | FireBeetle 2 ESP32-P4 (DFRobot) | 1 | 🔴 perdido | R$ 128,82 | AliExpress | [link](https://pt.aliexpress.com/item/1005009498278302.html) |
 | `cam` | Câmera OV5647 120° | 1 | 🟡 aguardando | R$ 16,43 | AliExpress | [link](https://pt.aliexpress.com/item/1005003386791483.html) |
 | `display` | Display TFT SPI ST7789V | 1 | 🟡 aguardando | R$ 20,40 | Shopee | [link](https://shopee.com.br/product/534679327/19663487522) |
 | `ponte h` | Ponte H ZK-5AD | 1 | 🟡 aguardando | R$ 13,64 | AliExpress | [link](https://pt.aliexpress.com/item/1005006308936405.html) |
@@ -33,6 +35,13 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | `bateria` | Kit bateria 12V: BMS 3S 20A + 3 células LG 18650 3200mAh | 1 | 🛒 no carrinho | R$ 108,46 | Mercado Livre | [link](https://www.mercadolivre.com.br/kit-bateria-12v-bms-3s-20a-3-celulas-lg-3200/up/MLBU773841889) |
 | `carregador` | Carregador 12,6V bivolt, pino P4 | 1 | 🛒 no carrinho | R$ 18,23 | Mercado Livre | [link](https://www.mercadolivre.com.br/carregador-126v-bivolt-p4-para-bateria-de-litio-12v-pino-p4/up/MLBU3717569538) |
 | `buck` | Mini buck DC-DC 12-24V → 5V 3A (pacote com 10) | 10 | 🛒 no carrinho | R$ 32,84 | AliExpress | [link](https://pt.aliexpress.com/item/1005007369519036.html) |
+
+> **P4 perdido (dez/2026).** O 1º pedido da FireBeetle 2 não chegou por causa de endereço errado e o AliExpress negou o reembolso.
+> Ainda dá para tentar contestar a compra no cartão/banco. A placa nova é a ESP32-P4-MINI (mesmo chip ESP32-P4, Wi-Fi pelo ESP32-C6,
+> conector de câmera MIPI-CSI de 15 pinos, que serve no cabo da `cam`). O chip é o mesmo, então o código não muda,
+> mas **a pinagem é outra** (duas fileiras de 34 pinos): o mapa de pinos em [CONEXOES.md](CONEXOES.md) é da FireBeetle e precisa ser refeito quando a placa chegar.
+> Versões no anúncio (preço sem ICMS, ~25% a mais): A-N16R32 R$ 93,21 · A-N16R32 soldada R$ 106,43 · B-N32R32 soldada R$ 123,07 · B-N32R32 Ext Kit (com placa de expansão) R$ 162,80.
+> **Confira o endereço de entrega antes de pagar.**
 
 > **IMU fica para depois.** A primeira versão do carro usa só a câmera e os encoders dos motores.
 > O BNO085 foi achado por ~R$ 45 com frete grátis; com ~20% de ICMS deve sair por ~R$ 54.
@@ -46,9 +55,11 @@ Valores com `~` são **estimativas** (preço médio de AliExpress/Shopee com fre
 | | Valor |
 |---|---|
 | **Gasto até agora** (comprado) | **R$ 179,29** |
+| ↳ dos quais perdido (1º pedido do P4) | R$ 128,82 |
+| P4 novo, ainda não comprado (estimativa) | ~R$ 132 |
 | No carrinho AliExpress (servo, motores, buck) | R$ 261,20 |
 | No carrinho Mercado Livre (kit bateria, carregador) | R$ 126,69 |
-| **Total previsto** | **R$ 567,18** |
+| **Total previsto** (inclui o P4 perdido e o novo) | **~R$ 699** |
 | Opcional, fora do total (IMU BNO085) | ~R$ 54 |
 
 ## Provavelmente vai precisar depois
